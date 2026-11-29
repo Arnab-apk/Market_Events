@@ -1,12 +1,15 @@
-# Live demo script: the guided demo tour (target 7:30, hard limit 8:00)
+# Live demo script (target 7:00, hard limit 8:00)
 
 Project: *A Heterogeneous Multi-Agent Framework for Financial Event Detection and Cross-Market Signal
-Fusion in Indian Financial Markets*. The demo shows its implementation, **Market Events**.
+Fusion in Indian Financial Markets*, implemented as **Market Events**.
 
-This seven-step script starts with the **New here?** strip on **Home** and continues through
-**Analyse**, **Results** and **Lab**. The instructions follow the dashboard controls in the current
-checkout. The expected values come from the synthetic replay and historical fixtures. The demo runs
-offline with recorded model answers.
+The demo uses the public site at **https://final-yr-proj.vercel.app**. It shows only live NSE data:
+Upstox daily prices and news, analyses from Sarvam models, and a Neon Postgres ledger. The data
+refreshes once a day after NSE close (scheduled for 16:30 IST). Visitors can only read the site.
+Importing, analysing and syncing are hidden there.
+
+Every label below comes from `web/app/_components/**` or the Playwright specs in `web/tests/`. Live
+numbers change every day. The script says where to read each number, never what it will be.
 
 ---
 
@@ -14,211 +17,174 @@ offline with recorded model answers.
 
 Do this 30 minutes before, in order.
 
-1. **Start from a fresh demo database, so counts are predictable.** The web demo workspace always uses
-   **`data/web_demo.sqlite`** under the project root (`src/market_events/api.py`, `configuration()`).
-   The engine uses no SQLite side-files (no `-wal`/`-shm`), so this one file is the whole demo state.
-   In PowerShell, from the repository root:
-   ```powershell
-   # 1. Stop the dev stack first (Ctrl+C in its window). The file must not be in use.
-   # 2. Keep the old database as a dated backup instead of deleting it:
-   Move-Item data\web_demo.sqlite ("data\web_demo.backup-" + (Get-Date -Format yyyyMMdd-HHmm) + ".sqlite")
-   # 3. Restart the dev stack (Next.js on :3000, Python API on :8000):
-   npm.cmd run dev
-   ```
-   Opening pages reads saved data. The demo file reappears when you click **Load synthetic demo
-   (replay)** or **Start the tour →** in step 1.
-   **Fresh-database counts:** after loading, 35 articles, 1,694 market observations (128 event bars plus
-   the 1,566-bar lab series), 3 saved runs and 3 outcomes. Step 3 adds 2 runs (5 in total), and step 5
-   takes completed outcomes to 5. Say "on a fresh database" when quoting counts.
-2. Open http://127.0.0.1:3000 and choose **Demo data (offline)** in the header data selector. Open
-   **Settings › About** and click **Restart the tour** to clear browser progress. Return to **Home**
-   and check that the **New here?** strip shows **Start the tour →**.
-3. **Check the synthetic banner** directly under the top bar. It says **Demo mode** and
-   “All articles, prices and model answers are invented test data. Not advice; nothing here places orders.”
-4. **Screen:** set the display to **1920×1080** (preferred) or **1366×768** at 100% browser zoom.
-   Close other tabs and mute notifications.
-5. In **Settings › Appearance**, try **Light** and **Dark**, then pick the one that reads best on the
-   projector. **Light** is the default. **System** follows the device setting.
-6. Check that `http://127.0.0.1:3000/api/research/health` returns `{"status":"ok",…}` and
-   **Settings › Connections** shows **API connected**. Return to **Home**.
-7. **Fallbacks ready:** the screenshot folder `web/tests/screenshots/<resolution>-<theme>/` is open in an
-   image viewer (files `01-…` to `12-…`, mapped per step below). Those screenshots come from the automated
-   walkthrough database, so their run counts differ from a fresh database; don't read counts off them.
-   Optionally, have Streamlit and the CLI ready (see "Global fallbacks" at the end).
+1. **The site loads.** Open https://final-yr-proj.vercel.app. The top bar shows **Market Events** and
+   the links **Invest**, **News**, **Analyse** and **Evidence**. The hero heading reads
+   **What could be known at HH:MM IST?**, using the current time.
+2. **The data is fresh.** Open https://final-yr-proj.vercel.app/api/research/status. It returns JSON
+   with `latest_bars` (the newest bar per instrument), `latest_article_first_seen_at`,
+   `latest_refresh` and `last_finished_at`.
+   - The **Data freshness** banner under the top bar turns amber, with **More than 26 hours old**, when
+     the newest bar is over 26 hours old. Before the evening refresh on a Monday, the newest bar is
+     Friday's, so amber is expected. Say so rather than hiding it.
+   - If the URL returns `{"detail":"Unknown research endpoint"}`, production is running a build from
+     before the revamp. Promote the current `main` deployment before presenting.
+3. **The screen runs.** Click **Run screen** once. The four stages in the hero fill in, and the
+   **Investment desk** section below shows **Screen coverage**.
+4. **Projector settings.** Use 1920×1080 or 1366×768 at 100% zoom. Open the gear (**Settings**) and
+   choose **Light** or **Dark** under **Appearance**. Close other tabs and mute notifications.
+5. **Fallback screenshots.** Open `web/tests/screenshots/revamp/` in an image viewer. It holds four
+   images of the Invest view: `invest-1366x768-light.png`, `invest-1366x768-dark.png`,
+   `invest-390x844-light.png` and `invest-390x844-dark.png`. They were made from the test fixture
+   (`web/tests/fixtures/live-desk`), not from live data, so don't quote numbers from them.
+6. **If the live API is down,** run the site locally. From the repository root, with a local `.env`
+   holding `UPSTOX_ANALYTICS_TOKEN` and `SARVAM_API_KEY` (and `DATABASE_URL` if you want the same Neon
+   ledger as the live site), run `npm.cmd run dev -- --stage` and open http://127.0.0.1:3000. The
+   local copy is not read-only: **Settings › Connections** shows **Refresh selected recent
+   evidence**. Without `DATABASE_URL` it uses the local SQLite ledger, which may need one refresh
+   before the desk has data. Do the refresh before the talk, not on stage.
+7. Open `docs/research/nse-benchmark/README.md` in a second tab for step 7.
 
-**Say once, at the start, and point at the banner:** "Everything you're about to see is synthetic and
-replayed from recorded model outputs. It demonstrates the software's behaviour, not market performance."
+**Say once, at the start:** "Everything on this site is real NSE data, refreshed each evening. It is a
+research tool. It scores evidence; it does not give advice or place orders."
 
 ---
 
-## Step 1: Load the demo (0:00–0:40)
+## Step 1: The question and the cutoff (0:00–0:45)
 
-**Click** **Start the tour →** in the **New here?** strip on **Home**, or use **Load synthetic demo
-(replay)** alongside the **Overview** heading.
+**Point at** the hero heading **What could be known at HH:MM IST?** and the sentence under it:
+"Screen Indian equities using news and market evidence available at the time you choose."
 
-**Expect** the notice “Synthetic replay demo loaded. Everything in it is invented test data.”
-**Load the demo** gets a check mark and the **Overview** summary shows 35 demo stories. The demo
-includes a saved run for the featured story, so the strip can already show the **Next:** links.
+**Point at** the **Data freshness** banner: **Data as of …** and **Data refreshes automatically each
+evening after NSE close.** Point at the **NSE closes** ticker too. It shows the latest saved close for
+each company.
 
-**Say:** "Opening the page wrote nothing. Loading is an explicit action: it imports 35 invented articles
-and their prices, then analyses one article per event family with recorded model answers. No network,
-no API keys."
+**Say:** "The whole system answers one question: what could be known at this moment? Every article
+and every price carries two times: when it happened, and when our system first had it. Evidence only
+counts if both are at or before the cutoff."
 
-**Fallback:** screenshots `01-home-start.png`, then `02-home-demo-loaded.png`.
+**Optional:** change **Evidence cutoff (IST)** to an earlier time, such as yesterday at 15:00, and
+click **Run screen**. The heading changes to that time and the desk uses only what was known then. A future time is refused with "Choose an evidence cutoff at or before the current time."
 
-## Step 2: Pick a news story (0:40–1:20)
+**Fallback:** `invest-1366x768-light.png`.
 
-**Click** **Analyse** and select **Crude-oil supply disruption for a paint maker** under
-**Demo story**. If Home shows **Continue tour →**, that link opens the same story.
+## Step 2: The four agent stages (0:45–1:45)
 
-**Expect** **Berger Paints** to open with **Crude-oil supply disruption for a paint maker** (`syn-002`).
-The source shows **Published** 12 Jan 2026, 13:30 IST, **first seen** 12 Jan 2026, 13:35 IST
-and **Synthetic article · no web page**.
+**Point at** the **Screening stages** strip in the hero: **Evidence**, **Market data**, **Global
+policy** and **Ranking**, each with its status. Then scroll to **Pipeline inspector › Multi-agent
+ranking**. Each stage lists its summary, its counts and its time in ms:
 
-**Say:** "Each article carries two times: when it was published, and when *our dataset* first had it.
-Prices also have two: the trading session, and when the bar became available. Evidence only counts if
-both times are at or before the cutoff. That is how we rule out look-ahead." Optionally hover
-**Decision time** to show its tooltip.
+| Stage | Summary shown | Counts shown |
+| --- | --- | --- |
+| Evidence agent | "Finds saved company assessments with a decision time at or before the cutoff." | saved runs, eligible assessments |
+| Market data agent | "Calculates indicators from observations available at the cutoff." | company snapshots, usable RSI values |
+| Global policy agent | "Global policy news was excluded from this screen." (status **skipped**) unless **Include global policy news** is ticked | source decisions read, eligible rate changes |
+| Ranking agent | "Applies the screening rules and orders the companies that passed." | assessments screened, shortlisted companies |
 
-**Fallback:** `04-analyse-story.png`.
+**Say:** "These are four staged agents. They share one cutoff and each reports what it did. They are
+not autonomous services that talk to each other. The order is fixed so every screen can be replayed."
 
-## Step 3: Freeze the moment (1:20–2:30)
+**Optional (+20 s):** tick **Include global policy news** and click **Run screen**. The Global policy
+stage now runs, and a **Global policy news** panel explains that Fed and ECB rate changes count for
+four days, as an experimental adjustment.
 
-**Check** **Decision time** for 12 Jan 2026, 17:30, **India (IST)**. To restore it, click
-**Use demo cutoff (12 Jan, 17:30 IST)**. Open **More options** and click **Run all three methods and
-compare**.
+## Step 3: The shortlist and why companies were excluded (1:45–3:00)
 
-**Expect** a **Verdict** with **Compare 3 methods**. All three cards (**Large model does
-both steps**, **Small model screens → large model extracts**, **Small model screens and hands over hints
-→ large model extracts**) show **Mixed**, **+0.04**, **100%** and **completed**. The verdict
-summary says “After this crude oil supply disruption, Berger Paints beat its benchmark by
-0.8%, but crude oil rose 1.5%, which counts against it under its reviewed synthetic exposure
-assumption, so the evidence is mixed (neutral).”
+**Point at** **Screen coverage**: the counts **Shortlisted**, **Outside shortlist** and
+**Unassessed**, and the **Evidence cutoff** time. Then point at **Company rankings**, which has two
+groups: **Shortlist** and **Outside the shortlist**.
 
-**Say:** "Three ways of routing work between a small and a large model. In replay they *must* agree,
-because the answers are recorded, so this shows consistency, not model quality. The note under the
-cards says exactly that."
+**Click** a company under **Outside the shortlist**. Its card shows **Filtered out** or
+**Passed · outside shortlist**, its **Evidence score**, any **Evidence limitations**, the **Source
+event**, and **Screening rules** with a pass or fail mark for each rule:
 
-**Optional look-ahead beat (+25 s)** · Set **Decision time** to 16:00 IST (10:30 UTC), keep
-**Small model screens and hands over hints → large model extracts** selected and click **Analyse**.
-Expect **No verdict: evidence incomplete.** The verdict explains that the commodity price move
-was unavailable at the cutoff. **Say** “At 4 pm IST the stock had closed but crude hadn't settled,
-so the system refuses to guess.” Click **Use demo cutoff (12 Jan, 17:30 IST)** to restore the form.
-This adds one saved run. Select the 17:30 run explicitly in step 4.
+- Evidence score ≥ 0.15, Evidence coverage ≥ 60%, Direction = positive, 14-session RSI ≤ 70
+  (`configs/screener_rules.json`, version `screener-v2`).
+- **event age days ≤ 30**: the 30-day news-age check. The observed value is the number of days from
+  publication to the screen cutoff. It fails when the source is missing or was not available at the
+  analysis cutoff.
+- An abstained assessment shows a failed rule that starts **abstained:** and gives the reason, for
+  example "Unsupported event family".
 
-**Fallback:** `05-analyse-verdict.png`, or CLI
-`analyse syn-002 --decision-time "2026-01-12T12:00:00Z" --policy slm_filter --mode replay`.
+If the shortlist is empty, the card reads **No company met every rule at this cutoff.** **Say:** "That
+is a real result. Most live analyses so far abstain: either the news is not one of the three event
+types we score, or a quote failed the word-for-word check. The system abstains rather than guessing."
 
-## Step 4: Read the verdict (2:30–3:40)
+**Optional:** open **Compare two companies** to show two companies' rule checks side by side. Open
+**Companies without an eligible assessment** to show which companies have no usable analysis yet.
 
-**Click** **Open in Results** in the **Verdict**, or use **Results › Saved runs**. In the saved-runs
-table, click the **Crude-oil supply disruption for a paint maker** story in the row with the
-17:30 IST cutoff and **Large model does both steps**. On a fresh demo this is one of the new runs
-from step 3, so you can evaluate its later outcome in step 5.
+## Step 4: The pipeline inspector (3:00–4:15)
 
-**Expect** **Evidence** to show **Mixed**, **Signed evidence score** to show +0.04 (**Threshold ±0.15**)
-and **Data coverage** to show 100% (**Minimum 60%**). **What pushed the score** shows
-`0.6 × (+0.40 equity vs benchmark) + 0.4 × (−0.50 crude oil, exposure-adjusted) = +0.04 → neutral (threshold ±0.15)`.
-Point to **Conflict**, then open **Numbers at the decision time** (equity excess +0.80%, commodity
-+1.50%, relative volume 1.23× for context). **Full audit trail (sources, model calls, rules)**
-contains **Supporting source passages** and **Model call audit**.
+**Click** **Inspect this pipeline** on the selected company. The focus moves to **Pipeline inspector**.
 
-**Say:** "The language model only said *what happened*, quoting the sentence word for word. Everything
-on this screen after that is Python: a fixed, versioned rule. The stock beat its sector, but crude rose,
-and for a paint maker that's a cost, so the signals conflict and the label is neutral. It's flagged, not
-averaged away. This score is evidence strength, not a probability." Scroll to **Model call audit**:
-"Every model call is recorded. Tokens say **Not recorded (replay)**; we never fill in zeros."
+1. **Source article:** a quote of the stored headline and summary, the **First seen** time, **Open
+   source article**, and **Quoted passages** (the sentences the model quoted word for word).
+2. **Analysis trace:** the method label (for example "Small model screens and hands over hints → large
+   model extracts"), **Decision cutoff**, **Analysis runtime**, stage timings, and **Model
+   statistics**. Open **Model call records** to show each call's task, status, provider and model,
+   latency, and tokens in and out.
+3. **Market inputs:** **Missing features** and **Stale features**. Click **Load referenced
+   observations**, and the status reads "N observations resolved · M missing".
+4. **Screening rules:** the rules version and the screen cutoff, with each check's observed value.
 
-**Request model explanation** is disabled for replay runs.
+**Say:** "The model's job ends at this quote. It said what happened and where in the text. Everything
+after that is Python: company resolution, the exposure rule, prices available at the cutoff, and a
+fixed formula. No model ever outputs the score."
 
-**Fallback:** `06-results-saved.png`, or Streamlit **Review saved results**.
+**Optional:** click **Open saved run** to open the same case under **Evidence**. It shows the
+**Verdict**, **Full audit trail (sources, model calls, rules)** and **Download snapshot**.
 
-## Step 5: See what happened next (3:40–4:20)
+## Step 5: The price outlook against a flat baseline (4:15–5:00)
 
-**Click** **Evaluate later outcomes** on the saved case. If it already has an outcome, read the card.
+**Scroll** to **Five-session price outlook** (model label `median-return-v1`). The table columns are
+**Company**, **Estimate**, **Model error**, **Flat error** and **Historical result**. Each row says
+**Lower historical error** or **No improvement over flat**, or explains why it gave no estimate.
 
-**Expect** **Later outcome · checked separately from the verdict** to show **completed**, Net
-return **+4.48%** (gross +4.58%), Benchmark return **+0.90%**, entry 13 Jan 2026 09:15 IST and exit
-19 Jan 2026. The footnote reads “Synthetic test prices, not real-market performance.”
+**Point at** the cross-check box. It shows either **Highest-ranked overlap · <company>** or **No
+candidate passed both checks**. Open one company's **historical test windows** to show the estimated
+and observed moves.
 
-**Say:** "This is measured *after* the decision and stored separately, so it can't change the verdict.
-The net stock return comes from the next morning's open to the fifth session's close, after
-10 basis points of costs. The screen also shows the benchmark return and the gross stock return
-minus that benchmark. The demo stocks share the same gross return because their prices follow the
-same synthetic pattern."
+**Say:** "This is a deliberately simple model: the median of past five-session returns. We only trust
+it where it beat a 0% estimate on past test windows. The note says it excludes trading costs and needs
+independent validation."
 
-**Fallback:** `08-results-outcome.png`, or CLI `outcomes`.
+## Step 6: News and data freshness (5:00–5:45)
 
-## Step 6: Compare the methods (4:20–5:10)
+**Click** **News**. The page heading is **Global news**.
 
-**Click** **Results › Compare methods**. The page loads automatically.
+1. Under **What types of stocks interest you?**, tick **Energy** and click **Apply interests**.
+2. Click a headline under **Latest headlines**. The **Potential NSE impact** panel shows **How it
+   could reach the NSE**, **What to check next**, **Stocks and indices to watch**, and **Open
+   original at <source>**.
+3. Open **Source status** to show which feeds are current.
 
-**Expect:** call cards per method, then **Method usage**. On a fresh database, after step 3, that is
-**Large model does both steps** with 1 run and 2 calls, **Small model screens → large model extracts**
-with 1 run and 2 calls, and the hints method with 3 runs and 6 calls (the demo's three articles; 4 runs and 8 calls if you did
-the 16:00 beat). Tokens
-show **Not recorded in replay**. Expand **Same article, different methods** and **Agreement with hand
-labels · synthetic sanity check**. On a fresh database, filter recall and precision are 100%.
+**Say:** "This view is context for a human reader. It does not feed the score. The note says a
+company-specific trade needs its own evidence."
 
-**Say:** "This is *not* a quality comparison. Replay gives every method the same recorded answer and has
-no token data. What it shows is the audit: runs, calls and failures counted per method, with missing data
-left missing. Our only real comparison was a live development run on the same synthetic articles: 8 calls
-for the large-model-only method against 9 for each small-model method, so there was *no* saving. We report
-that negative result. The agreement table checks against labels I wrote myself; it's a sanity check, not
-a benchmark."
+**Point back at** the banner: **Data as of …**. **Say:** "A scheduled job runs each evening after NSE
+close. It fetches bars and news, analyses new articles, and records the run. The public site can only
+read. It has no import or analysis buttons."
 
-**Fallback:** `07-results-compare.png`, or CLI `experiments`.
+## Step 7: The honest research result (5:45–6:45)
 
-## Step 7: Test a price rule, as a random-walk sanity check (5:10–7:10)
+Show `docs/research/nse-benchmark/README.md` or the matching slide.
 
-**Frame it before any number appears.** **Say:** "The lab series is a random walk I generated, so a sound
-engine should find *no* edge. If it found one, that would be a bug. The configuration was fixed before
-this talk, and I won't tune it on stage."
+**Say:** "We tested the desk's ranking rule on NSE history from January 2021 to October 2026, using
+five of our companies and 100 timestamped NSE earnings filings. We charged 50 basis points per round
+trip and compared against the Nifty 50 over the same dates. Neither ranking beat the Nifty after
+costs. The top-ranked rule averaged −0.57 percentage points per five-session trade, with a 95%
+interval of −0.98 to −0.17. Adding the 30-day age rule made it worse, at −1.02. We added that rule
+after seeing the first results, so it is a same-sample check, not a fresh test."
 
-**Open** **Lab › Backtest**.
+**Say:** "This is a sound test that found no edge. Decisions used only data available at the cutoff,
+costs were charged, the benchmark was matched, and the uncertainty is reported. Against an equal-weight
+basket of the same five stocks the ranking was roughly flat, so most of the gap is those stocks lagging
+the index. Live LLM extraction is not part of this test, because the replay used exchange labels."
 
-1. In **Company**, verify **Synthetic lab series (QA only) · 1566 days before 2021**. Select it if
-   needed. Point at “Synthetic test series: for trying the tool only, not evidence of performance.”
-   Keep **Start** at 1 Jan 2015 and **End (latest 31 Dec 2020)** at 31 Dec 2020, then click
-   **Load local history**.
-2. Keep the defaults: **SMA crossover**, **Initial capital (INR)** 100000, **Fee per fill (bps)** 10,
-   **Slippage per fill (bps)** 5, fast 20, slow 50. Click **Run backtest**.
-3. **Cost stress:** change only the fee to **20** and the slippage to **10**, then click **Run backtest**. Restore 10 and 5.
-4. **Walk-forward** · Open **Advanced parameters**, tick **Also test a walk-forward split**, keep
-   **Out-of-sample starts** at 1 Jan 2020 and click **Run backtest**. The **Walk-forward check** table
-   appears in **Equity & execution report**.
-5. Optional if under 6:30: switch directly to **Monte Carlo**, click **Simulate return paths**, then
-   **Play**. With reduced motion enabled, the complete paths are already visible.
+## Close (6:45–7:00)
 
-**Expect** (`POST /api/backtest` on 2026-11-21/23; synthetic random walk):
-
-| Run | Strategy return | Buy & hold | Max drawdown | Sharpe | PSR | Closed trades |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2015–2020, 10 / 5 bps | −52.55% | +33.78% | −55.73% | −0.79 | 2.49% | 20 |
-| 2015–2020, 20 / 10 bps | −55.3% | +33.6% | −58.1% | −0.85 | 1.6% | 20 |
-| In-sample 2015–2019 | −41.4% | +24.7% | −49.3% | −0.69 | 5.8% | 15 |
-| Out-of-sample 2020 | −17.5% | +9.0% | −19.2% | −1.23 | 9.8% | 4 |
-
-The amber note **"Low sample size — fewer than 30 closed trades."** appears. Monte Carlo (seed 42):
-median ≈ 89,000, p05 ≈ 72,000, p95 ≈ 110,000.
-
-**Say:** "No edge, as it should be. The rule loses to buy-and-hold, and the probabilistic Sharpe ratio is
-about 2.5%, roughly the chance the true Sharpe is above zero. That figure is for this one configuration and
-not deflated for trials. Doubling costs makes it worse. The walk-forward split shows the same story in
-both halves, so there is no hidden 'good period'. With 20 trades the screen warns the sample is too small
-to trust anyway. Fills happen at the next morning's open, never the same bar. The Monte Carlo reshuffles
-chunks of this strategy's own returns; it shows luck, not a forecast."
-
-**Fallback:** `10-lab-history.png`, `11-lab-backtest.png` (this shows exactly the 10 / 5 row above) and
-`12-lab-monte-carlo.png`. If short of time, do only steps 1–2 plus the cost-stress rerun.
-
-## Close (7:10–7:30)
-
-**Click** **Home**. The strip shows **Tour complete** when the three main steps and follow-up
-actions are checked.
-**Say:** "The model said what happened. Python decided what the evidence showed, using only what was
-known at 17:30 IST. The outcome was measured separately afterwards, and every step is saved and can be
-replayed. Happy to take questions."
+**Say:** "The model reads and quotes. Python decides, using only what was known at the cutoff. Every
+step is saved and can be inspected, and our own test found no trading edge. We report that rather than
+hide it."
 
 ---
 
@@ -226,32 +192,22 @@ replayed. Happy to take questions."
 
 | Step | Window | If running late |
 | --- | --- | --- |
-| 1 Load the demo | 0:00–0:40 | — |
-| 2 Pick a news story | 0:40–1:20 | skip the tooltip |
-| 3 Freeze the moment | 1:20–2:30 | skip the 16:00 cutoff beat |
-| 4 Read the verdict | 2:30–3:40 | skip the call audit |
-| 5 See what happened next | 3:40–4:20 | narrate from the slide on outcomes |
-| 6 Compare the methods | 4:20–5:10 | show the method-usage table only |
-| 7 Test a price rule | 5:10–7:10 | drop walk-forward and Monte Carlo |
-| Close | 7:10–7:30 | — |
+| 1 Question and cutoff | 0:00–0:45 | skip the earlier-cutoff rerun |
+| 2 Four agent stages | 0:45–1:45 | skip the policy-news tick |
+| 3 Shortlist and exclusions | 1:45–3:00 | skip **Compare two companies** |
+| 4 Pipeline inspector | 3:00–4:15 | show Source article and Analysis trace only |
+| 5 Price outlook | 4:15–5:00 | read the cross-check box only |
+| 6 News and freshness | 5:00–5:45 | show one headline |
+| 7 Research result | 5:45–6:45 | read the first two sentences |
+| Close | 6:45–7:00 | — |
 
-## Global fallbacks (any step)
+## Fallbacks
 
-1. **"Can't reach the research engine."** banner: stop and rerun `npm.cmd run dev` (about 20 s). Narrate
-   from the matching screenshot meanwhile.
-2. **Dashboard broken:** use the screenshots for the rest of the tour. They are a complete visual record
-   of steps 1–7 at both resolutions and in both themes.
-3. **Streamlit (same engine):** `.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1 --server.port 8501`,
-   then **Load synthetic demo (replay)**, **Analyse an article**, **Review saved results** and **Compare
-   research runs**. Its lab (**Charts, backtests and Monte Carlo**) can use the synthetic QA database
-   `scratch/SYNTHETIC_strategy_browser_qa.sqlite`. That is a different series, so don't quote the step-7 table for it.
-4. **CLI** (verified against a scratch database):
-   ```powershell
-   $db = "data/cli_demo.sqlite"
-   .\.venv\Scripts\python.exe -m market_events --database $db demo
-   .\.venv\Scripts\python.exe -m market_events --database $db analyse syn-002 --decision-time "2026-01-12T12:00:00Z" --policy slm_filter --mode replay
-   .\.venv\Scripts\python.exe -m market_events --database $db outcomes
-   .\.venv\Scripts\python.exe -m market_events --database $db experiments --output runs/experiments.json
-   ```
-
-**After the presentation:** to return to your previous demo state, stop the stack and move the dated backup back to `data/web_demo.sqlite`.
+1. **"Could not open the research workspace."** with a **Retry** button: click **Retry** once. If it
+   fails again, switch to the screenshots and narrate.
+2. **A step shows "Ranking unavailable" or "Price outlook unavailable":** use **Retry screen** or
+   **Retry outlook**, then move on.
+3. **The live site is down:** run locally (checklist item 6) or use the screenshots in
+   `web/tests/screenshots/revamp/`. They cover the Invest view only, so narrate the News view.
+4. **A saved case fails to open:** the page shows "Case temporarily unavailable" with **Retry saved
+   run**.
