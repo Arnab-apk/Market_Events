@@ -26,9 +26,24 @@ npm.cmd --prefix web install
 npm.cmd run dev
 ```
 
-Open http://127.0.0.1:3000 and click **Explore demo**. It works offline with bundled evidence and recorded model responses.
+Open http://127.0.0.1:3000. The **Investment desk** starts with a labelled synthetic replay. Choose
+**Load synthetic demo** if offered to add the extended ranking scenario. Compare two companies, change
+the evidence cutoff, and open the **Pipeline inspector** to see the saved
+article, model calls, market inputs and screening rules. The **Five-session price outlook** compares
+historical forecast errors with a flat-price baseline. The inspector also shows what each ranking
+agent processed and the model calls originally recorded for the selected company.
 
-For a final-year demonstration, open a demo story, run the recorded replay, and inspect the verdict and its source evidence in **Results**. Use the same decision cutoff when comparing methods.
+Open **News** for recent public headlines, their original publication times and the channels that
+could affect NSE stocks. Pick the types of stocks you follow, then refine the feed by topic or source coverage. Check the named market indicators
+before using a headline in a stock thesis.
+
+On the real-company Investment Desk, select **Include global policy news** before screening to
+inspect how recent Fed and ECB rate decisions affect the experimental ranking. The desk shows
+the source, availability time, base rank and adjustment. This option preserves the original
+eligibility checks and is off by default.
+
+For a final-year demonstration, open a demo story in **Analyse**, run the recorded replay, then
+inspect the verdict and source evidence in **Evidence**. Use the same decision cutoff when comparing methods.
 
 Offline demo from the command line instead:
 
@@ -37,9 +52,14 @@ Offline demo from the command line instead:
 .\.venv\Scripts\python.exe -m pytest -q        # run the test suite
 ```
 
-To use real market data, choose **Connect real data** from Home. The Upstox integration imports completed daily candles and recent company news on demand. Configure the read-only token before refreshing. Article analysis with configured models has its own setup. See [the real-data setup guide](docs/LIVE_SETUP.md).
+To use real market data, select **Real-company data** and open **Settings → Connections**. The Upstox data feed imports completed daily candles and recent company news on demand. Configure the read-only token before refreshing. Article analysis with configured models has its own setup. See [the real-data setup guide](docs/LIVE_SETUP.md).
 
-Open **Portfolio** to create a ₹1,00,000 Indian-stock paper account, import a holdings CSV or optionally connect Upstox, then review saved company evidence. The deployed private workspace saves portfolios and analysis in Neon Postgres. Live paper prices refresh from Upstox every 15 seconds; TradingView is an independent chart view. Sarvam supplies hosted analysis, with no local model installation required. See the [Portfolio setup](docs/PORTFOLIO_SPRINT_HANDOFF.md#portfolio-assistant-and-broker-setup) for the broker connection and Chrome shortcut.
+The real-company screener needs a saved
+event assessment, and the price outlook needs enough recent daily closes with availability timestamps.
+The [codebase guide](docs/CODEBASE_GUIDE.md#investment-desk) describes both research methods and
+their data requirements.
+
+For the folder map, source file for each agent, and visual design decisions, see the [Research Desk design and workflow](docs/RESEARCH_DESK_DESIGN.md).
 
 Use the [mentor showcase](docs/MENTOR_SHOWCASE.md) for a complete presentation workflow and observed live proof. Use [diagnostics/](diagnostics/README.md) for the troubleshooting runbook, safe health checks, release evidence and archived verification history.
 
@@ -58,7 +78,8 @@ Use the [mentor showcase](docs/MENTOR_SHOWCASE.md) for a complete presentation w
 .
 ├── src/market_events/        Python research engine (all calculations live here)
 │   ├── pipeline.py           orchestrator: runs the agents in order and saves each run
-│   ├── agents/               model agents: filter_agent, event_agent, explanation_agent
+│   ├── agents/               one file per ranking or article-analysis agent
+│   ├── workflows/            coordinates the ranking agents
 │   ├── model_client.py       model calls: replay fixtures or live endpoint, schema checks, traces
 │   ├── exposure.py           company resolution and reviewed commodity-exposure rules
 │   ├── market_features.py    cutoff-safe returns, benchmark excess return, volume ratio
@@ -67,7 +88,7 @@ Use the [mentor showcase](docs/MENTOR_SHOWCASE.md) for a complete presentation w
 │   ├── outcomes.py           later next-open → fifth-close outcomes, stored separately
 │   ├── strategy_lab.py       historical backtests and Monte Carlo (studies end 2020-12-31)
 │   ├── experiments.py        policy usage, matched cohorts, ablations, agreement checks
-│   ├── screener.py           paper portfolio: rank companies from saved assessments + technicals
+│   ├── screener.py           rank companies from saved assessments and technical inputs
 │   ├── sizing.py             paper portfolio: split an INR budget into whole-share paper buys
 │   ├── risk_limits.py        paper portfolio: PASS/BLOCK each paper proposal, with reasons
 │   ├── rebalance.py          paper portfolio: drift check and paper trades back to target
@@ -87,7 +108,7 @@ Use the [mentor showcase](docs/MENTOR_SHOWCASE.md) for a complete presentation w
 
 `data/`, `runs/` and `scratch/` are local, gitignored working folders, so they may be missing on a fresh checkout.
 
-## Paper portfolio (research only)
+## Historical CLI paper portfolio
 
 Four commands turn saved assessments into **paper proposals**. They never place orders, use only
 local data available at `--as-of`, and print "research only, not advice". Add `--json` for raw output.

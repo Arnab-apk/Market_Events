@@ -8,10 +8,11 @@ Signal Fusion in Indian Financial Markets*, implemented as **Market Events**. Ne
 
 | Document | What it is for |
 | --- | --- |
-| [USER_GUIDE.md](USER_GUIDE.md) | Step-by-step website guide: starting it, every page, reading results, own data, troubleshooting; Streamlit and CLI in the appendix |
+| [RESEARCH_DESK_DESIGN.md](RESEARCH_DESK_DESIGN.md) | Current website walkthrough, visual design and the source files for each agent |
+| [USER_GUIDE.md](USER_GUIDE.md) | Earlier website guide, with data setup, research interpretation, Streamlit and CLI reference |
 | [CODEBASE_GUIDE.md](CODEBASE_GUIDE.md) | Code map: which module to read first and where each calculation lives |
 | [LIVE_SETUP.md](LIVE_SETUP.md) | Optional setup for real Upstox market data, news and live language models |
-| [MENTOR_SHOWCASE.md](MENTOR_SHOWCASE.md) | Live paper portfolio, Sarvam evidence and redeploy-persistence presentation workflow |
+| [MENTOR_SHOWCASE.md](MENTOR_SHOWCASE.md) | Historical paper portfolio and Sarvam evidence showcase |
 | [Diagnostics](../diagnostics/README.md) | Troubleshooting runbook, read-only doctor, release evidence and historical reports |
 | [EXTENSION_INTEGRATION_IDEAS.md](EXTENSION_INTEGRATION_IDEAS.md) | Reviewed future extension options; proposals are separate from shipped functionality |
 

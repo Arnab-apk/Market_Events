@@ -1,5 +1,8 @@
 # Market Events: user guide
 
+> The [Research Desk guide](RESEARCH_DESK_DESIGN.md) covers the current Invest, News, Analyse and Evidence views.
+> This guide describes the earlier dashboard and includes background on data, research and CLI use.
+
 How to use the **Market Events** website, the implementation of *A Heterogeneous Multi-Agent
 Framework for Financial Event Detection and Cross-Market Signal Fusion in Indian Financial Markets*.
 
