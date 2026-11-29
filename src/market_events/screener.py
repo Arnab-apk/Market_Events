@@ -10,7 +10,7 @@ from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 
-from .schemas import AnalysisRun, ScreenResult, ScreenRow, TechnicalSnapshot, utc
+from .schemas import AnalysisRun, Article, ScreenResult, ScreenRow, TechnicalSnapshot, utc
 from .technicals import REQUIRED_HISTORY, compute_technicals
 
 ASSESSMENT_NUMERIC = {"evidence_score", "coverage"}
@@ -18,7 +18,15 @@ TEXT_FIELDS = {"direction"}
 NUMERIC_FIELDS = ASSESSMENT_NUMERIC | set(REQUIRED_HISTORY)
 ORDER_OPS = {">=", "<=", ">", "<"}
 OPS = ORDER_OPS | {"==", "!=", "in"}
-CONFIG_KEYS = {"version", "use_latest_run_per_company", "rules", "rank_by", "max_shortlist"}
+DEFAULT_MAX_EVENT_AGE_DAYS = 30
+CONFIG_KEYS = {
+    "version",
+    "use_latest_run_per_company",
+    "rules",
+    "rank_by",
+    "max_shortlist",
+    "max_event_age_days",
+}
 
 
 def _finite(value) -> bool:
@@ -67,6 +75,10 @@ def validate_screener_rules(rules: dict) -> dict:
     shortlist = rules.get("max_shortlist")
     if type(shortlist) is not int or shortlist < 1:
         raise ValueError("max_shortlist must be a positive integer")
+    if "max_event_age_days" in rules:
+        max_age = rules["max_event_age_days"]
+        if type(max_age) is not int or max_age < 1:
+            raise ValueError("max_event_age_days must be a positive integer")
     rules.setdefault("use_latest_run_per_company", True)
     return rules
 
@@ -74,7 +86,9 @@ def validate_screener_rules(rules: dict) -> dict:
 def load_screener_rules(root: Path = Path(".")) -> dict:
     """Read and validate configs/screener_rules.json."""
     path = Path(root) / "configs" / "screener_rules.json"
-    return validate_screener_rules(json.loads(path.read_text(encoding="utf-8")))
+    rules = validate_screener_rules(json.loads(path.read_text(encoding="utf-8")))
+    rules.setdefault("max_event_age_days", DEFAULT_MAX_EVENT_AGE_DAYS)
+    return rules
 
 
 def _technical_values(snapshot) -> dict:
@@ -125,6 +139,18 @@ def _check(item: dict, value) -> dict:
     return {"rule": label, "value": value, "limit": limit, "passed": passed, "margin": margin}
 
 
+def _event_age_check(
+    run: AnalysisRun, article: Article | None, cutoff: datetime, max_age: int
+) -> dict:
+    item = {"field": "event_age_days", "op": "<=", "value": max_age}
+    if article is None:
+        return {**_check(item, None), "reason": "source article is missing"}
+    if article.first_seen_at > run.decision_time:
+        return {**_check(item, None), "reason": "source unavailable at the analysis cutoff"}
+    age = (cutoff - article.published_at).total_seconds() / 86_400
+    return _check(item, age)
+
+
 def eligible_assessments(assessment_rows: list[AnalysisRun], as_of: datetime) -> list[AnalysisRun]:
     """Read decision-time eligible saved assessments, excluding explanation-only children."""
     cutoff = utc(as_of)
@@ -137,6 +163,18 @@ def eligible_assessments(assessment_rows: list[AnalysisRun], as_of: datetime) ->
         and run.extraction.company_id
         and run.decision_time <= cutoff
     ]
+
+
+def source_articles(storage, runs: list[AnalysisRun]) -> dict[str, Article]:
+    """Collect the source versions referenced by the runs in this screen."""
+    article_ids = {run.article_id for run in runs}
+    if not article_ids:
+        return {}
+    return {
+        article.article_id: article
+        for article in storage.list_articles()
+        if article.article_id in article_ids
+    }
 
 
 def market_snapshots(storage, runs: list[AnalysisRun], as_of: datetime):
@@ -157,10 +195,14 @@ def screen(
     technicals: Mapping[str, TechnicalSnapshot | Mapping[str, float | None]],
     rules: dict,
     as_of: datetime,
+    *,
+    sources: Mapping[str, Article] | None = None,
 ) -> ScreenResult:
-    """Screen the latest cutoff-safe run per company and rank the passing ones."""
+    """Rank passing runs. A configured event-age check requires the matching source article."""
     rules = validate_screener_rules(rules)
     cutoff = utc(as_of)
+    max_event_age = rules.get("max_event_age_days")
+    sources = sources or {}
     eligible = eligible_assessments(assessment_rows, cutoff)
     eligible.sort(key=lambda run: (run.decision_time, run.created_at, run.run_id))
     if rules["use_latest_run_per_company"]:
@@ -194,6 +236,8 @@ def screen(
                 }
             )
         checks += [_check(item, values.get(item["field"])) for item in rules["rules"]]
+        if max_event_age is not None:
+            checks.append(_event_age_check(run, sources.get(run.article_id), cutoff, max_event_age))
         rows.append(
             ScreenRow(
                 company_id=company,

@@ -35,6 +35,7 @@ def run(
     return AnalysisRun(
         run_id=run_id or f"run-{company}-{when.isoformat()}",
         article_id="SYNTHETIC:article",
+        event_id=f"event-{company}",
         policy=ExecutionPolicy.llm_only,
         decision_time=when,
         status="completed",
@@ -67,7 +68,7 @@ A, B, C = "SYNTHETIC:NSE:AAA", "SYNTHETIC:NSE:BBB", "SYNTHETIC:NSE:CCC"
 
 def test_default_config_file_is_valid():
     loaded = load_screener_rules(ROOT)
-    assert loaded["version"] == "screener-v1"
+    assert loaded["version"] == "screener-v2"
     assert json.loads((ROOT / "configs" / "screener_rules.json").read_text())["max_shortlist"] == 5
 
 

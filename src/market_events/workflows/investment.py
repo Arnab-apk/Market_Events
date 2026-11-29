@@ -10,6 +10,7 @@ from ..agents.global_policy_agent import collect_policy_news
 from ..agents.market_data_agent import prepare_market_data
 from ..agents.ranking_agent import rank_companies
 from ..schemas import utc
+from ..screener import source_articles
 
 
 def _run_step(key, name, agent, *arguments):
@@ -34,7 +35,15 @@ def run_investment_screen(storage, root: Path, as_of: datetime, include_global_n
         "policy", "Global policy agent", collect_policy_news, root, cutoff, include_global_news
     )
     result, ranking = _run_step(
-        "ranking", "Ranking agent", rank_companies, root, cutoff, runs, technicals, policy
+        "ranking",
+        "Ranking agent",
+        rank_companies,
+        root,
+        cutoff,
+        runs,
+        technicals,
+        policy,
+        source_articles(storage, runs),
     )
     result["workflow"] = {"stages": [evidence, market, news, ranking]}
     return result

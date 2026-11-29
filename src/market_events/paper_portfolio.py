@@ -24,7 +24,13 @@ from .schemas import (
 )
 from .research_ledger import ScopedLedger as ScopedLedger
 from .research_ledger import scoped as scoped
-from .screener import eligible_assessments, load_screener_rules, market_snapshots, screen
+from .screener import (
+    eligible_assessments,
+    load_screener_rules,
+    market_snapshots,
+    screen,
+    source_articles,
+)
 from .sizing import latest_quotes, load_portfolio_rules, size
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -42,7 +48,7 @@ def _versions(screener_rules: dict, portfolio_rules: dict) -> str:
 def _screen(storage, screener_rules: dict, as_of: datetime) -> ScreenResult:
     runs = eligible_assessments(storage.list_runs(), as_of)
     technicals = market_snapshots(storage, runs, as_of)
-    return screen(runs, technicals, screener_rules, as_of)
+    return screen(runs, technicals, screener_rules, as_of, sources=source_articles(storage, runs))
 
 
 def _screen_warnings(result: ScreenResult) -> list[str]:

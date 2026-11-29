@@ -1,6 +1,7 @@
 {
-  "version": "screener-v1",
+  "version": "screener-v2",
   "use_latest_run_per_company": true,
+  "max_event_age_days": 30,
   "rules": [
     {"field": "evidence_score", "op": ">=", "value": 0.15},
     {"field": "coverage", "op": ">=", "value": 0.6},

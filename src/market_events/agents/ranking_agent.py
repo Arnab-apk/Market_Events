@@ -6,8 +6,8 @@ from .global_policy_agent import PolicyEvidence
 from .step_report import StepReport
 
 
-def rank_companies(root, cutoff, runs, technicals, policy: PolicyEvidence | None):
-    ranked = screen(runs, technicals, load_screener_rules(root), cutoff)
+def rank_companies(root, cutoff, runs, technicals, policy: PolicyEvidence | None, sources):
+    ranked = screen(runs, technicals, load_screener_rules(root), cutoff, sources=sources)
     result = ranked.model_dump(mode="json")
     if policy is not None:
         shortlist, ranks, active = rank_with_news(ranked, policy.events)

@@ -188,7 +188,7 @@ def test_plan_carries_both_config_versions_and_the_research_label(ledger):
     storage, root = ledger
     plan = build_plan(storage, root, AS_OF)
 
-    assert "screener-v1" in plan.rules_version and "portfolio-v1" in plan.rules_version
+    assert "screener-v2" in plan.rules_version and "portfolio-v1" in plan.rules_version
     assert plan.label == PAPER_LABEL
     assert all(p.label == PAPER_LABEL for p in plan.proposals)
 
@@ -284,7 +284,7 @@ def test_rebalance_brings_holdings_back_to_the_fresh_plan(ledger):
     assert plan.cash_inr == pytest.approx(10220, abs=0.005)
     total = sum(p.value for p in plan.positions) + plan.cash_inr
     assert total == pytest.approx(58000 + 32800 + 9200, abs=0.005)
-    assert "screener-v1" in plan.rules_version and "portfolio-v1" in plan.rules_version
+    assert "screener-v2" in plan.rules_version and "portfolio-v1" in plan.rules_version
 
 
 def test_rebalance_sells_names_not_in_targets(ledger):
