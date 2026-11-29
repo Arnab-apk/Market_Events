@@ -1,0 +1,590 @@
+{
+  "sample": {
+    "start": "2021-01-04",
+    "end": "2026-10-26",
+    "windows": 287,
+    "eligible_windows": 283,
+    "excluded_missing_equity_windows": [],
+    "excluded_structural_action_windows": [
+      "2023-07-20",
+      "2023-09-15",
+      "2024-10-24",
+      "2025-09-19"
+    ],
+    "event_counts": {
+      "ASIANPAINT": 20,
+      "BERGEPAINT": 24,
+      "PIDILITIND": 25,
+      "INDIGO": 26,
+      "RELIANCE": 25
+    },
+    "test_period_events": 100,
+    "calendar_benchmark": 0.6132044262165912,
+    "date_coverage": {
+      "ASIANPAINT": 1691,
+      "BERGEPAINT": 1691,
+      "PIDILITIND": 1691,
+      "INDIGO": 1691,
+      "RELIANCE": 1691,
+      "NIFTY50": 1690
+    },
+    "source_audit": [
+      {
+        "date": "2023-01-03",
+        "symbol": "ASIANPAINT",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 1.0
+      },
+      {
+        "date": "2023-01-03",
+        "symbol": "BERGEPAINT",
+        "intraday_difference_bps": 0.0004235417594422586,
+        "feed_to_nse_close_ratio": 0.8333333157657209
+      },
+      {
+        "date": "2023-01-03",
+        "symbol": "PIDILITIND",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 0.5
+      },
+      {
+        "date": "2023-01-03",
+        "symbol": "INDIGO",
+        "intraday_difference_bps": 0.0002406511834252001,
+        "feed_to_nse_close_ratio": 0.9999999760757857
+      },
+      {
+        "date": "2023-01-03",
+        "symbol": "RELIANCE",
+        "intraday_difference_bps": 0.0001516617587071778,
+        "feed_to_nse_close_ratio": 0.46149982401595585
+      },
+      {
+        "date": "2023-01-03",
+        "symbol": "NIFTY50",
+        "intraday_difference_bps": 0.0008618982372254891,
+        "feed_to_nse_close_ratio": 1.0000000428491902
+      },
+      {
+        "date": "2024-03-13",
+        "symbol": "ASIANPAINT",
+        "intraday_difference_bps": 0.0006763238347140543,
+        "feed_to_nse_close_ratio": 0.9999999658562487
+      },
+      {
+        "date": "2024-03-13",
+        "symbol": "BERGEPAINT",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 1.0
+      },
+      {
+        "date": "2024-03-13",
+        "symbol": "PIDILITIND",
+        "intraday_difference_bps": 0.0003369117784757236,
+        "feed_to_nse_close_ratio": 0.499999991352344
+      },
+      {
+        "date": "2024-03-13",
+        "symbol": "INDIGO",
+        "intraday_difference_bps": 0.00015061111913183822,
+        "feed_to_nse_close_ratio": 1.0000000156874989
+      },
+      {
+        "date": "2024-03-13",
+        "symbol": "RELIANCE",
+        "intraday_difference_bps": 0.00017029204157914535,
+        "feed_to_nse_close_ratio": 0.5000000170468432
+      },
+      {
+        "date": "2024-03-13",
+        "symbol": "NIFTY50",
+        "intraday_difference_bps": 6.745841663047258e-06,
+        "feed_to_nse_close_ratio": 0.9999999644849233
+      },
+      {
+        "date": "2025-01-02",
+        "symbol": "ASIANPAINT",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 1.0
+      },
+      {
+        "date": "2025-01-02",
+        "symbol": "BERGEPAINT",
+        "intraday_difference_bps": 0.00013297419609870076,
+        "feed_to_nse_close_ratio": 0.9999999866560656
+      },
+      {
+        "date": "2025-01-02",
+        "symbol": "PIDILITIND",
+        "intraday_difference_bps": 5.080147413849545e-06,
+        "feed_to_nse_close_ratio": 0.4999999833160354
+      },
+      {
+        "date": "2025-01-02",
+        "symbol": "INDIGO",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 1.0
+      },
+      {
+        "date": "2025-01-02",
+        "symbol": "RELIANCE",
+        "intraday_difference_bps": 0.00039982088084755674,
+        "feed_to_nse_close_ratio": 1.0000000393204422
+      },
+      {
+        "date": "2025-01-02",
+        "symbol": "NIFTY50",
+        "intraday_difference_bps": 0.00016424546833704312,
+        "feed_to_nse_close_ratio": 1.000000016149103
+      },
+      {
+        "date": "2026-01-02",
+        "symbol": "ASIANPAINT",
+        "intraday_difference_bps": 0.00017610296998427089,
+        "feed_to_nse_close_ratio": 1.0000000352219036
+      },
+      {
+        "date": "2026-01-02",
+        "symbol": "BERGEPAINT",
+        "intraday_difference_bps": 0.0006778371219873236,
+        "feed_to_nse_close_ratio": 0.9999999534171675
+      },
+      {
+        "date": "2026-01-02",
+        "symbol": "PIDILITIND",
+        "intraday_difference_bps": 0.0006666576846114936,
+        "feed_to_nse_close_ratio": 0.9999999669678494
+      },
+      {
+        "date": "2026-01-02",
+        "symbol": "INDIGO",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 1.0
+      },
+      {
+        "date": "2026-01-02",
+        "symbol": "RELIANCE",
+        "intraday_difference_bps": 0.0003090387656889959,
+        "feed_to_nse_close_ratio": 1.0000000306651542
+      },
+      {
+        "date": "2026-01-02",
+        "symbol": "NIFTY50",
+        "intraday_difference_bps": 0.00044903880391800044,
+        "feed_to_nse_close_ratio": 1.0000000296731115
+      },
+      {
+        "date": "2026-10-30",
+        "symbol": "ASIANPAINT",
+        "intraday_difference_bps": 0.0,
+        "feed_to_nse_close_ratio": 1.0
+      },
+      {
+        "date": "2026-10-30",
+        "symbol": "BERGEPAINT",
+        "intraday_difference_bps": 0.0001309767294621622,
+        "feed_to_nse_close_ratio": 1.0000000131230178
+      },
+      {
+        "date": "2026-10-30",
+        "symbol": "PIDILITIND",
+        "intraday_difference_bps": 4.896050231906202e-06,
+        "feed_to_nse_close_ratio": 0.9999999832963449
+      },
+      {
+        "date": "2026-10-30",
+        "symbol": "INDIGO",
+        "intraday_difference_bps": 0.0006464444113341017,
+        "feed_to_nse_close_ratio": 1.0000000200213732
+      },
+      {
+        "date": "2026-10-30",
+        "symbol": "RELIANCE",
+        "intraday_difference_bps": 9.802436640171663e-07,
+        "feed_to_nse_close_ratio": 1.0000000209580757
+      },
+      {
+        "date": "2026-10-30",
+        "symbol": "NIFTY50",
+        "intraday_difference_bps": 0.00017009950115109973,
+        "feed_to_nse_close_ratio": 0.9999999830554243
+      }
+    ]
+  },
+  "costs": {
+    "rank": {
+      "0": {
+        "trade_windows": 250,
+        "net_per_trade": 0.0011780150294839293,
+        "matched_index_per_trade": 0.0019226791663478227,
+        "net_excess_per_trade": -0.0007446641368638933,
+        "matched_win_rate": 0.488,
+        "net_excess_interval": null,
+        "net_compound": 0.13188732249395918,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.5429677635119812,
+        "matched_equal_weight_compound_after_cost": 0.1893825904244979,
+        "net_excess_over_equal_weight_per_trade": 0.00018297370065848388,
+        "max_window_end_drawdown": -0.5063965494210045,
+        "picks_by_symbol": {
+          "INDIGO": 66,
+          "PIDILITIND": 64,
+          "BERGEPAINT": 25,
+          "ASIANPAINT": 83,
+          "RELIANCE": 12
+        }
+      },
+      "30": {
+        "trade_windows": 250,
+        "net_per_trade": -0.0018219849705160712,
+        "matched_index_per_trade": 0.0019226791663478227,
+        "net_excess_per_trade": -0.0037446641368638943,
+        "matched_win_rate": 0.44,
+        "net_excess_interval": null,
+        "net_compound": -0.466016651388771,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.5429677635119812,
+        "matched_equal_weight_compound_after_cost": -0.4386437536593629,
+        "net_excess_over_equal_weight_per_trade": 0.00018297370065848388,
+        "max_window_end_drawdown": -0.5740846231004721,
+        "picks_by_symbol": {
+          "INDIGO": 66,
+          "PIDILITIND": 64,
+          "BERGEPAINT": 25,
+          "ASIANPAINT": 83,
+          "RELIANCE": 12
+        }
+      },
+      "50": {
+        "trade_windows": 250,
+        "net_per_trade": -0.003821984970516071,
+        "matched_index_per_trade": 0.0019226791663478227,
+        "net_excess_per_trade": -0.0057446641368638935,
+        "matched_win_rate": 0.428,
+        "net_excess_interval": [
+          -0.009787015763009903,
+          -0.0016977563400367333
+        ],
+        "net_compound": -0.6768055036061247,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.5429677635119812,
+        "matched_equal_weight_compound_after_cost": -0.6601367580283741,
+        "net_excess_over_equal_weight_per_trade": 0.00018297370065848388,
+        "max_window_end_drawdown": -0.6796543455410842,
+        "picks_by_symbol": {
+          "INDIGO": 66,
+          "PIDILITIND": 64,
+          "BERGEPAINT": 25,
+          "ASIANPAINT": 83,
+          "RELIANCE": 12
+        }
+      },
+      "75": {
+        "trade_windows": 250,
+        "net_per_trade": -0.00632198497051607,
+        "matched_index_per_trade": 0.0019226791663478227,
+        "net_excess_per_trade": -0.008244664136863894,
+        "matched_win_rate": 0.368,
+        "net_excess_interval": null,
+        "net_compound": -0.8277076327529376,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.5429677635119812,
+        "matched_equal_weight_compound_after_cost": -0.8187536564397397,
+        "net_excess_over_equal_weight_per_trade": 0.00018297370065848388,
+        "max_window_end_drawdown": -0.8277733084846035,
+        "picks_by_symbol": {
+          "INDIGO": 66,
+          "PIDILITIND": 64,
+          "BERGEPAINT": 25,
+          "ASIANPAINT": 83,
+          "RELIANCE": 12
+        }
+      },
+      "100": {
+        "trade_windows": 250,
+        "net_per_trade": -0.008821984970516072,
+        "matched_index_per_trade": 0.0019226791663478227,
+        "net_excess_per_trade": -0.010744664136863894,
+        "matched_win_rate": 0.34,
+        "net_excess_interval": null,
+        "net_compound": -0.9082981783532197,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.5429677635119812,
+        "matched_equal_weight_compound_after_cost": -0.9034959499220573,
+        "net_excess_over_equal_weight_per_trade": 0.00018297370065848388,
+        "max_window_end_drawdown": -0.9082981783532197,
+        "picks_by_symbol": {
+          "INDIGO": 66,
+          "PIDILITIND": 64,
+          "BERGEPAINT": 25,
+          "ASIANPAINT": 83,
+          "RELIANCE": 12
+        }
+      }
+    },
+    "cross_check": {
+      "0": {
+        "trade_windows": 70,
+        "net_per_trade": -0.0003937416529214469,
+        "matched_index_per_trade": 0.003401618675398748,
+        "net_excess_per_trade": -0.003795360328320195,
+        "matched_win_rate": 0.42857142857142855,
+        "net_excess_interval": null,
+        "net_compound": -0.05717998345445585,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.2503728510022081,
+        "matched_equal_weight_compound_after_cost": 0.08482981681476942,
+        "net_excess_over_equal_weight_per_trade": -0.0018203353778815962,
+        "max_window_end_drawdown": -0.13678869307596364,
+        "picks_by_symbol": {
+          "INDIGO": 17,
+          "ASIANPAINT": 14,
+          "BERGEPAINT": 3,
+          "PIDILITIND": 16,
+          "RELIANCE": 20
+        }
+      },
+      "30": {
+        "trade_windows": 70,
+        "net_per_trade": -0.003393741652921447,
+        "matched_index_per_trade": 0.003401618675398748,
+        "net_excess_per_trade": -0.006795360328320196,
+        "matched_win_rate": 0.37142857142857144,
+        "net_excess_interval": null,
+        "net_compound": -0.23621398057488474,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.2503728510022081,
+        "matched_equal_weight_compound_after_cost": -0.12076524360220098,
+        "net_excess_over_equal_weight_per_trade": -0.0018203353778815962,
+        "max_window_end_drawdown": -0.24342837222665603,
+        "picks_by_symbol": {
+          "INDIGO": 17,
+          "ASIANPAINT": 14,
+          "BERGEPAINT": 3,
+          "PIDILITIND": 16,
+          "RELIANCE": 20
+        }
+      },
+      "50": {
+        "trade_windows": 70,
+        "net_per_trade": -0.0053937416529214475,
+        "matched_index_per_trade": 0.003401618675398748,
+        "net_excess_per_trade": -0.008795360328320194,
+        "matched_win_rate": 0.34285714285714286,
+        "net_excess_interval": [
+          -0.01597086494348137,
+          -0.0015807697519071011
+        ],
+        "net_compound": -0.3364907847465868,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.2503728510022081,
+        "matched_equal_weight_compound_after_cost": -0.23596301940935804,
+        "net_excess_over_equal_weight_per_trade": -0.0018203353778815962,
+        "max_window_end_drawdown": -0.33748542201560927,
+        "picks_by_symbol": {
+          "INDIGO": 17,
+          "ASIANPAINT": 14,
+          "BERGEPAINT": 3,
+          "PIDILITIND": 16,
+          "RELIANCE": 20
+        }
+      },
+      "75": {
+        "trade_windows": 70,
+        "net_per_trade": -0.007893741652921447,
+        "matched_index_per_trade": 0.003401618675398748,
+        "net_excess_per_trade": -0.011295360328320195,
+        "matched_win_rate": 0.3,
+        "net_excess_interval": null,
+        "net_compound": -0.44375306044920004,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.2503728510022081,
+        "matched_equal_weight_compound_after_cost": -0.35922770108104507,
+        "net_excess_over_equal_weight_per_trade": -0.0018203353778815962,
+        "max_window_end_drawdown": -0.44375306044920004,
+        "picks_by_symbol": {
+          "INDIGO": 17,
+          "ASIANPAINT": 14,
+          "BERGEPAINT": 3,
+          "PIDILITIND": 16,
+          "RELIANCE": 20
+        }
+      },
+      "100": {
+        "trade_windows": 70,
+        "net_per_trade": -0.010393741652921448,
+        "matched_index_per_trade": 0.003401618675398748,
+        "net_excess_per_trade": -0.013795360328320195,
+        "matched_win_rate": 0.2571428571428571,
+        "net_excess_interval": null,
+        "net_compound": -0.5338832154375057,
+        "index_buy_hold": 0.6132044262165912,
+        "matched_index_compound": 0.2503728510022081,
+        "matched_equal_weight_compound_after_cost": -0.4628439957839038,
+        "net_excess_over_equal_weight_per_trade": -0.0018203353778815962,
+        "max_window_end_drawdown": -0.5338832154375057,
+        "picks_by_symbol": {
+          "INDIGO": 17,
+          "ASIANPAINT": 14,
+          "BERGEPAINT": 3,
+          "PIDILITIND": 16,
+          "RELIANCE": 20
+        }
+      }
+    }
+  },
+  "cadence_plus_two_sessions": {
+    "rank": {
+      "trade_windows": 249,
+      "net_per_trade": -0.0015906378471650762,
+      "matched_index_per_trade": 0.0021125759943384113,
+      "net_excess_per_trade": -0.0037032138415034875,
+      "matched_win_rate": 0.44176706827309237,
+      "net_excess_interval": [
+        -0.007942989452898432,
+        0.0005353156820095543
+      ],
+      "net_compound": -0.4381301441237515,
+      "index_buy_hold": null,
+      "matched_index_compound": 0.6140139058575875,
+      "matched_equal_weight_compound_after_cost": -0.6027855930937562,
+      "net_excess_over_equal_weight_per_trade": 0.0017866779408942928,
+      "max_window_end_drawdown": -0.5389454180420716,
+      "picks_by_symbol": {
+        "INDIGO": 64,
+        "PIDILITIND": 60,
+        "BERGEPAINT": 26,
+        "ASIANPAINT": 91,
+        "RELIANCE": 8
+      }
+    },
+    "cross_check": {
+      "trade_windows": 54,
+      "net_per_trade": 0.0027540063553435448,
+      "matched_index_per_trade": 0.006394541728375048,
+      "net_excess_per_trade": -0.0036405353730315036,
+      "matched_win_rate": 0.42592592592592593,
+      "net_excess_interval": [
+        -0.014769652191317205,
+        0.006958028650645746
+      ],
+      "net_compound": 0.10385766466986746,
+      "index_buy_hold": null,
+      "matched_index_compound": 0.3970806534964373,
+      "matched_equal_weight_compound_after_cost": 0.059393799344116927,
+      "net_excess_over_equal_weight_per_trade": 0.0013784615816088903,
+      "max_window_end_drawdown": -0.29374531878668786,
+      "picks_by_symbol": {
+        "INDIGO": 21,
+        "BERGEPAINT": 6,
+        "PIDILITIND": 13,
+        "ASIANPAINT": 10,
+        "RELIANCE": 4
+      }
+    }
+  },
+  "exclude_dividends": {
+    "rank": {
+      "trade_windows": 226,
+      "net_per_trade": -0.004223238331363062,
+      "matched_index_per_trade": 0.0017171852102344425,
+      "net_excess_per_trade": -0.005940423541597505,
+      "matched_win_rate": 0.42035398230088494,
+      "net_excess_interval": [
+        -0.010200561010241627,
+        -0.0016877467054524184
+      ],
+      "net_compound": -0.6730728843135106,
+      "index_buy_hold": 0.6132044262165912,
+      "matched_index_compound": 0.41050766213950585,
+      "matched_equal_weight_compound_after_cost": -0.6879525110242657,
+      "net_excess_over_equal_weight_per_trade": 0.0006071397377987473,
+      "max_window_end_drawdown": -0.6759919771784658,
+      "picks_by_symbol": {
+        "INDIGO": 63,
+        "PIDILITIND": 54,
+        "BERGEPAINT": 25,
+        "ASIANPAINT": 75,
+        "RELIANCE": 9
+      }
+    },
+    "cross_check": {
+      "trade_windows": 59,
+      "net_per_trade": -0.005434079562244813,
+      "matched_index_per_trade": 0.003007778725888047,
+      "net_excess_per_trade": -0.008441858288132861,
+      "matched_win_rate": 0.3389830508474576,
+      "net_excess_interval": [
+        -0.01576938416306481,
+        -0.0008684937040429544
+      ],
+      "net_compound": -0.2958438580549877,
+      "index_buy_hold": 0.6132044262165912,
+      "matched_index_compound": 0.17824161210726808,
+      "matched_equal_weight_compound_after_cost": -0.2560322378033526,
+      "net_excess_over_equal_weight_per_trade": -0.0006957770293991084,
+      "max_window_end_drawdown": -0.2965342711970258,
+      "picks_by_symbol": {
+        "INDIGO": 15,
+        "ASIANPAINT": 12,
+        "BERGEPAINT": 3,
+        "PIDILITIND": 13,
+        "RELIANCE": 16
+      }
+    }
+  },
+  "yearly": {
+    "rank": {
+      "2021": {
+        "trades": 50,
+        "net_excess": -0.008718117062938445
+      },
+      "2022": {
+        "trades": 49,
+        "net_excess": -0.010670168989659883
+      },
+      "2023": {
+        "trades": 25,
+        "net_excess": -0.009112083792901148
+      },
+      "2024": {
+        "trades": 40,
+        "net_excess": -0.0031197469989103577
+      },
+      "2025": {
+        "trades": 46,
+        "net_excess": 0.0003431874743544134
+      },
+      "2026": {
+        "trades": 40,
+        "net_excess": -0.0035154137404269275
+      }
+    },
+    "cross_check": {
+      "2021": {
+        "trades": 21,
+        "net_excess": -0.00881849575550605
+      },
+      "2022": {
+        "trades": 21,
+        "net_excess": -0.004177859572026159
+      },
+      "2023": {
+        "trades": 7,
+        "net_excess": -0.014424148589337046
+      },
+      "2024": {
+        "trades": 11,
+        "net_excess": -0.007259941817097482
+      },
+      "2025": {
+        "trades": 7,
+        "net_excess": -0.02021185062271302
+      },
+      "2026": {
+        "trades": 3,
+        "net_excess": -0.006813468877271519
+      }
+    }
+  }
+}
