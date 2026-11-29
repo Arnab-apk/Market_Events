@@ -1,13 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Market Events Portfolio",
-  "description": "Connect Upstox and open Market Events for portfolio research.",
-  "version": "1.5.0",
-  "permissions": ["storage"],
+  "name": "Market Events Research",
+  "description": "Open the Investment Desk and inspect the latest saved evidence.",
+  "version": "1.6.0",
   "host_permissions": ["https://final-yr-proj.vercel.app/*", "http://127.0.0.1/*"],
-  "background": { "service_worker": "background.js" },
   "action": {
-    "default_title": "Market Events Portfolio",
+    "default_title": "Market Events Research",
     "default_popup": "popup.html"
   }
 }

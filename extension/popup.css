@@ -23,20 +23,12 @@ label[for="website"] {
   margin-top: 12px;
 }
 
-#website,
-#connect {
+#website {
   width: 100%;
   min-height: 40px;
   margin: 4px 0 10px;
   font: inherit;
   border-radius: 6px;
-}
-
-#connect {
-  background: transparent;
-  color: CanvasText;
-  border: 1px solid GrayText;
-  cursor: pointer;
 }
 
 .modes {
@@ -149,7 +141,7 @@ h2 {
   background: #103b58;
 }
 
-.portfolio {
+.desk {
   display: grid;
   min-height: 36px;
   place-items: center;

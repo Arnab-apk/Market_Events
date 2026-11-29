@@ -49,7 +49,7 @@ async function showPreview(scope, fallbackToDemo = false) {
   status.textContent = "Loading the latest saved analysis…";
   details.href = siteUrl(scope, "results", { tab: "saved" });
   details.textContent = "Open saved analyses";
-  document.querySelector(".portfolio").href = siteUrl(scope, "portfolio");
+  byId("desk").href = siteUrl(scope, "invest");
   try {
     const preview = await latest(scope);
     if (request !== requestNumber) return;
@@ -62,7 +62,7 @@ async function showPreview(scope, fallbackToDemo = false) {
         ? "No demo analysis saved. Open the demo workspace to analyse a sample story."
         : "No real analysis saved. Connect a data source or import evidence to get started.";
       details.href = scope === demo
-        ? siteUrl(demo, "home")
+        ? siteUrl(demo, "invest")
         : siteUrl(real, "settings", { tab: "connections" });
       details.textContent = scope === demo ? "Open demo workspace" : "Set up real data";
       return;
@@ -92,7 +92,7 @@ async function showPreview(scope, fallbackToDemo = false) {
     status.textContent = origin.startsWith("https:")
       ? "Open the website and sign into Vercel to view saved analysis."
       : "The local app is unavailable. Start Market Events and reopen this popup.";
-    details.href = siteUrl(scope, "home");
+    details.href = siteUrl(scope, "invest");
     details.textContent = "Open Market Events";
   }
 }
@@ -102,17 +102,5 @@ byId("demo").addEventListener("click", () => void showPreview(demo));
 byId("website").addEventListener("change", event => {
   origin = event.target.value;
   void showPreview(real);
-});
-byId("connect").addEventListener("click", async () => {
-  byId("connect").disabled = true;
-  try {
-    const result = await chrome.runtime.sendMessage({ action: "connect-upstox", origin });
-    if (!result?.ok) throw new Error("Could not open the Upstox sign-in window. Try again.");
-    window.close();
-  } catch (error) {
-    byId("status").hidden = false;
-    byId("status").textContent = error.message;
-    byId("connect").disabled = false;
-  }
 });
 void showPreview(real, true);
