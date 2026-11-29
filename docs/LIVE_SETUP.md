@@ -134,13 +134,13 @@ All calculations are pure local Python. They use only bars with both observation
 
 Indicators are saved on `AnalysisRun.technicals`. Unresolved company extractions retain an inspectable abstention and no technical snapshot. Indicators add technical context; they do not alter the existing event-fusion weights or become trade instructions.
 
-## 6. Keep real and synthetic evidence separate
+## 6. Live identifiers
 
-Synthetic replay companies use the existing demonstration IDs, such as `NSE:ASIANPAINT`. Real-data series use a separate namespace, such as `LIVE:NSE:ASIANPAINT`; the live benchmark is `LIVE:NSE:NIFTY50`. Live news article IDs also start with `LIVE:`.
+Real-data series use the `LIVE:` namespace, such as `LIVE:NSE:ASIANPAINT`; the live benchmark is `LIVE:NSE:NIFTY50`. Live news article IDs also start with `LIVE:`.
 
-The selected universe controls company mappings and eligible input collections. The analysis pipeline rejects an article from the opposite universe. When manually importing live articles, use a unique `LIVE:` article ID; live market imports likewise require the live instrument IDs. The same database can hold both namespaces without substituting one for the other.
+The live universe controls company mappings and eligible input collections. When manually importing live articles, use a unique `LIVE:` article ID; live market imports likewise require the live instrument IDs.
 
-The adapter uses the local [live universe configuration](../configs/live_universe.json) to select the pilot instruments. Provider keys are discovered against the current instrument master during an explicit sync rather than guessed from names or copied from synthetic IDs. The company selector excludes benchmark records.
+The adapter uses the local [live universe configuration](../configs/live_universe.json) to select the pilot instruments. Provider keys are discovered against the current instrument master during an explicit sync rather than guessed from names. The company selector excludes benchmark records.
 
 ### Live universe (`configs/live_universe.json`, version `live-nse-mcx-v2`)
 
@@ -155,7 +155,7 @@ alongside the NSE master and picks the earliest unexpired crude future; ties fai
 key is recorded as each bar's `contract_id`, with `contract_expiry`. There is no silent roll. A later sync
 that resolves a new contract stores it as a second contract, and the report warns about the roll. Returns
 across two contracts are unavailable (fail closed). The extraction prompt names crude as `MCX:CRUDEOIL`; in
-the live universe the pipeline maps this to `LIVE:MCX:CRUDEOIL`, while demo IDs are unchanged.
+the live universe the pipeline maps this to `LIVE:MCX:CRUDEOIL`.
 
 ### Live exposure rules (`configs/live_exposure_rules.json`, version `live-reviewed-v1`)
 
@@ -172,8 +172,7 @@ validated. The direction was proposed by an AI assistant and must be confirmed a
 cost-of-materials notes. `effective_at` and `known_at` are both **2026-11-21**, the review date. Because
 evidence needs `known_at ≤ cutoff`, **any real article analysed at a cutoff before 21 November 2026
 abstains on a commodity-disruption event** ("Missing or ambiguous mandatory reviewed exposure"). This is
-intended: the rule did not exist then. Synthetic demo rules (`configs/exposure_rules.json`) never apply to
-`LIVE:` instruments.
+intended: the rule did not exist then.
 
 ## 7. Availability, refreshes and reproducibility
 
@@ -209,9 +208,9 @@ To analyse synced news, substitute an actual returned article ID and the returne
 .\.venv\Scripts\python.exe -m market_events --database data/live.sqlite analyse-news --article-ids LIVE:NEWS:ACTUAL_RETURNED_ID --decision-time "ACTUAL_RETURNED_ISO_CUTOFF" --policy slm_delegate --limit 10
 ```
 
-`analyse-news` explicitly selects live universe and live model execution. It never falls back to replay. An individual manual/imported live article can also use the existing `analyse` command with global `--universe live` and subcommand `--mode live`.
+`analyse-news` explicitly selects live universe and live model execution. An individual manual/imported live article can also use the existing `analyse` command with global `--universe live` and subcommand `--mode live`.
 
-Global `--root`, `--database` and `--universe` options precede the subcommand. `sync-live` explicitly selects the live universe but does not invoke a model. Demo loading forces the demo universe even when your local environment defaults to live.
+Global `--root`, `--database` and `--universe` options precede the subcommand. `sync-live` explicitly selects the live universe but does not invoke a model.
 
 ## 9. Common setup problems
 
@@ -238,7 +237,7 @@ Global `--root`, `--database` and `--universe` options precede the subcommand. `
 - [Pipeline](../src/market_events/pipeline.py) saves technical context, enforces namespaces, maps `MCX:CRUDEOIL` to `LIVE:MCX:CRUDEOIL` in the live universe, and exposes offline readiness (including commodity coverage) and separate batch analysis.
 - [Full workflow and feature guide](archive/planning/PROTOTYPE_WORKFLOW_AND_FEATURES.md) explains the existing event pipeline and outcome interpretation.
 
-Automated indicator tests use independently checkable numerical examples and boundary cases. Provider tests use mocked response payloads, including failures; passing them does not establish actual account connectivity. The final offline checkpoint on 24 October 2026 was **270 passed in 18.53 seconds**, with full Ruff and 40-file format checks passing. Replay demo, outcomes, exports, technicals and readiness CLI smoke checks passed. The actual-adapter metadata UI smoke exposed five equity choices with zero network requests or evidence writes; the local Streamlit service at `127.0.0.1:8501` returned healthy status. Rendered-browser, mobile and screen-reader behaviour remain unverified. Run the full suite with `.\.venv\Scripts\python.exe -m pytest -q`.
+Automated indicator tests use independently checkable numerical examples and boundary cases. Provider tests use mocked response payloads, including failures; passing them does not establish actual account connectivity. The final offline checkpoint on 24 October 2026 was **270 passed in 18.53 seconds**, with full Ruff and 40-file format checks passing. Outcomes, exports, technicals and readiness CLI smoke checks passed. The actual-adapter metadata UI smoke exposed five equity choices with zero network requests or evidence writes; the local Streamlit service at `127.0.0.1:8501` returned healthy status. Rendered-browser, mobile and screen-reader behaviour remain unverified. Run the full suite with `.\.venv\Scripts\python.exe -m pytest -q`.
 
 This is a local end-of-day research application. It is not an intraday streaming service, automatically calibrated prediction model, corporate-action adjustment service or brokerage execution system. Exchange-calendar completeness and held-out real-data research quality still require separate evaluation.
 

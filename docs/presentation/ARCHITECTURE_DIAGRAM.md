@@ -1,96 +1,108 @@
 # Architecture diagram (presentation version)
 
-*A Heterogeneous Multi-Agent Framework for Financial Event Detection and Cross-Market Signal Fusion in Indian Financial Markets*: the implementation (Market Events).
-The diagram shows the heterogeneous agents (SLM filter agent, LLM event agent, optional explanation agent)
-and the deterministic quantitative agents (exposure, market features, fusion), all coordinated by `pipeline.py`.
+*A Heterogeneous Multi-Agent Framework for Financial Event Detection and Cross-Market Signal Fusion in
+Indian Financial Markets*, implemented as **Market Events**: the live, read-only site at
+https://final-yr-proj.vercel.app.
 
-Verified against source on 2026-11-21: `web/app/api/research/[...path]/route.ts`, `src/market_events/api.py`,
-`pipeline.py`, `model_client.py`, `fusion.py`, `market_features.py`, `outcomes.py`, `strategy_lab.py`,
-`storage.py`. It extends `docs/SYSTEM_ARCHITECTURE.md` §2, written 26 Oct 2026 before the Next.js
-frontend, FastAPI service and strategy lab existed.
+Taken from `vercel.json`, `vercel_app.py`, `web/app/api/research/[...path]/route.ts`,
+`src/market_events/api.py`, `pipeline.py`, `workflows/investment.py`, `storage.py`, `postgres.py` and
+`docs/SYSTEM_DESIGN.md`. There is no demo, replay or strategy-lab path on the site. Synthetic fixtures
+exist only in `tests/`.
 
 ## Slide diagram
 
 ```mermaid
 flowchart LR
-    subgraph Browser["Browser · 127.0.0.1:3000"]
-        UI["Next.js dashboard<br/>web/app/_components"]
-    end
+    Cron["Vercel cron<br/>0 11 * * * UTC = 16:30 IST<br/>(Hobby: fires within the hour)"]
+    Visitor["Visitor's browser"]
 
-    subgraph Next["Next.js server"]
-        Proxy["Allow-listed proxy<br/>api/research/[...path]/route.ts<br/>same-origin check on writes"]
-    end
-
-    subgraph Py["Python research engine · FastAPI 127.0.0.1:8000 (api.py)"]
-        direction TB
-        Pipe["pipeline.analyse_article<br/>freeze config · request key · reuse"]
-        subgraph Interpret["Language models interpret"]
-            Filter["filter_agent<br/>SLM or LLM by policy"]
-            Extract["event_agent<br/>LLM extraction"]
-            Client["ModelClient<br/>schema validation · budgets · traces<br/>replay fixtures or live endpoint"]
+    subgraph Vercel["One Vercel project · two services (vercel.json)"]
+        subgraph Web["web service · Next.js"]
+            UI["Research desk<br/>Invest · News · Analyse · Evidence"]
+            Proxy["/api/research proxy<br/>reads + screen + price outlook only<br/>other writes → 403 read-only"]
         end
-        subgraph Decide["Python decides (deterministic)"]
-            Ground["Grounding checks<br/>verbatim spans · amounts · company"]
-            Memory["event_memory<br/>new / duplicate / update"]
-            Expo["exposure<br/>reviewed rule known at cutoff"]
-            Feat["market_features<br/>timestamp ≤ cutoff AND available_at ≤ cutoff"]
-            Fuse["fusion.assess_evidence<br/>0.6·E + 0.4·C · coverage · abstain gates"]
+        subgraph Api["api service · FastAPI (vercel_app.py, maxDuration 180 s)"]
+            Refresh["GET /api/cron/live-refresh<br/>Bearer CRON_SECRET · Postgres advisory lock"]
+            Sync["live_data.sync_live<br/>14-day bars · Nifty 50 · MCX crude · 1 news page"]
+            Pipe["pipeline.analyse_article<br/>≤ 3 new articles per refresh"]
+            subgraph Interpret["Models interpret"]
+                Filter["filter_agent · SLM role"]
+                Extract["event_agent · LLM role<br/>verbatim quote check"]
+            end
+            subgraph Decide["Python decides"]
+                Expo["exposure · reviewed rule known at cutoff"]
+                Feat["market_features · technicals<br/>timestamp and available_at ≤ cutoff"]
+                Fuse["fusion · 0.6·E + 0.4·C · coverage · abstain"]
+            end
+            Screen["workflows/investment<br/>Evidence → Market data → Global policy → Ranking<br/>screener-v2 incl. event age ≤ 30 days"]
+            Outlook["price_outlook · median-return-v1<br/>vs flat 0% baseline"]
+            Status["GET /api/status<br/>latest bars · latest refresh"]
         end
-        Out["outcomes.evaluate_outcome<br/>next open → 5th-session close<br/>separate, explicit"]
-        Exp["experiments<br/>policy summaries · cohorts · ablations"]
-        Lab["strategy_lab<br/>≤ 2020-12-31 · next-open backtest<br/>walk-forward split · block bootstrap"]
-        DB[("SQLite ledger · storage.py<br/>append-only triggers<br/>outcomes stored separately")]
     end
 
-    Models["Ollama / OpenAI-compatible<br/>(live mode only)"]
-    Upstox["Upstox read-only API<br/>NSE equities + MCX near-month crude<br/>(explicit sync only)"]
+    Upstox["Upstox read-only API<br/>NSE bars · MCX crude · news"]
+    Sarvam["Sarvam chat completions<br/>sarvam-105b-conversations · sarvam-105b"]
+    DB[("Neon Postgres ledger<br/>append-only triggers<br/>pipeline_runs · outcomes separate")]
 
-    UI --> Proxy --> Pipe
-    Pipe --> Memory
-    Pipe --> Filter --> Client
-    Pipe --> Extract --> Client
-    Client -. "live inference" .-> Models
-    Extract --> Ground
-    Ground --> Expo --> Fuse
-    Feat --> Fuse
-    Pipe --> Feat
-    Pipe --> DB
+    Cron --> Refresh --> Sync --> Upstox
+    Sync --> DB
+    Refresh --> Pipe --> Filter --> Sarvam
+    Pipe --> Extract --> Sarvam
+    Extract --> Expo --> Fuse
+    Pipe --> Feat --> Fuse
     Fuse --> DB
-    Proxy --> Out --> DB
-    Proxy --> Exp
-    DB --> Exp
-    Exp -. "recompute on frozen inputs" .-> Fuse
-    Proxy --> Lab
-    DB --> Lab
-    Proxy -. "explicit sync" .-> Upstox
+    Refresh --> DB
+    Visitor --> UI --> Proxy
+    Proxy --> Screen
+    Proxy --> Outlook
+    Proxy --> Status
+    Screen -. "read-only transaction" .-> DB
+    Outlook -. "read-only transaction" .-> DB
+    Status -. "read-only" .-> DB
 ```
 
 ## Reading the diagram aloud
 
-1. The browser never talks to Python directly. The Next.js route forwards only listed endpoints
-   (reads: `health`, `workspace`, `comparisons`, `case/<id>`; writes: `demo`, `import`, `analyse`,
-   `technicals`, `history`, `backtest`, `monte-carlo`, `outcomes`, `analyse-news`, `explain/<id>`,
-   `sync/live|historical`). It refuses cross-origin writes (`route.ts`; `api.py` `local_boundary`).
-2. The left box inside Python is the only place a language model is involved. Everything it returns
-   is schema-validated and grounded (`agents/filter_agent.py`, `agents/event_agent.py`).
-3. The right box is ordinary deterministic Python. Same inputs give the same score
-   (`fusion.py`), and every input is filtered by the decision cutoff (`market_features.py`,
-   `pipeline.py` lines 83–102).
-4. Outcomes, comparisons and the strategy lab read the ledger. They never rewrite a saved decision.
+1. **Two entry points, one writer.** The only route Vercel sends straight to the Python service is
+   `/api/cron/live-refresh` (`vercel.json` rewrites). It rejects any request without
+   `Authorization: Bearer <CRON_SECRET>`, and a Postgres advisory lock stops two refreshes overlapping.
+   Everything else goes to the Next.js service.
+2. **The daily refresh** runs at 11:00 UTC (16:30 IST). Vercel Hobby may fire it anywhere within that
+   hour. It fetches 14 days of NSE bars for the companies and the Nifty 50, the near-month MCX crude
+   future, and the first news page per company. It then analyses up to three new articles at the sync's
+   completion time, within an 85-second sync budget and a 155-second total budget. It records the run
+   in `pipeline_runs`.
+3. **Models interpret, Python decides.** Sarvam models filter and extract. Every quote must appear word
+   for word in the article. Company resolution, the exposure rule, cutoff-safe features and the score
+   are ordinary deterministic Python.
+4. **The public site is read-only.** The proxy forwards reads (`health`, `status`, `workspace`,
+   `comparisons`, `global-news`, `case/<id>`) and two compute-only calls (`investment/screen`,
+   `price-outlook`). On Vercel, every other write gets HTTP 403, "The public Research Desk is
+   read-only." The API reads Postgres in read-only transactions for those calls.
+5. **Imports, analyses, explanations, outcomes and manual sync** exist only on a local loopback stack
+   (`npm.cmd run dev`). There they are explicit buttons and still pass the same-origin check.
 
 ## Plain-text fallback (if mermaid does not render on the projector)
 
 ```text
-Browser (Next.js :3000)
-  └─ /api/research/* allow-listed proxy (same-origin writes only)
-       └─ FastAPI :8000 (api.py)
-            ├─ pipeline.analyse_article ── freeze config, hash request, reuse identical runs
-            │    ├─ [MODELS INTERPRET]  filter (SLM|LLM) → extraction (LLM) via ModelClient
-            │    │                      replay fixtures offline | Ollama/OpenAI-compatible live
-            │    └─ [PYTHON DECIDES]    grounding → source memory → exposure rule
-            │                           → cutoff-safe features → fusion score / abstain
-            ├─ outcomes (separate, explicit)    next open → 5th close, 10 bps round trip
-            ├─ experiments (read-only)          policy usage, cohorts, commodity ablation
-            ├─ strategy_lab (read-only)         ≤2020-12-31, next-open fills, walk-forward, block bootstrap
-            └─ SQLite ledger (append-only runs, calls, assessments; outcomes upserted separately)
+Vercel cron 11:00 UTC (16:30 IST) ── Bearer CRON_SECRET ──▶ api: /api/cron/live-refresh
+                                                               │ Postgres advisory lock
+                                                               ├─ sync_live ─▶ Upstox (NSE bars, Nifty 50, MCX crude, news)
+                                                               ├─ analyse ≤ 3 new articles
+                                                               │    ├─ [MODELS INTERPRET] filter (SLM role) → extraction (LLM role) via Sarvam
+                                                               │    └─ [PYTHON DECIDES]   quote check → exposure rule → cutoff-safe features → fusion / abstain
+                                                               └─ record pipeline_runs
+                                                                         ▼
+                                                     Neon Postgres ledger (append-only)
+                                                                         ▲ read-only transactions
+Visitor ─▶ web: Next.js desk ─▶ /api/research proxy ─▶ api: workspace, case, status, comparisons,
+                                 (reads + screen +        investment/screen (four staged agents,
+                                  price outlook only;     one cutoff, screener-v2), price-outlook
+                                  other writes → 403)
 ```
+
+## After 1 December
+
+`docs/SYSTEM_DESIGN.md` §6 adds a Postgres work queue (`article_jobs`) with leases and retries, more
+frequent Vercel Schedules ticks, a slimmer read path (`run_index`, saved `screen_results`), a
+read-only database role for public reads, and daily outcome computation.
