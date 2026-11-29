@@ -195,6 +195,33 @@ def test_sync_resolves_current_master_normalizes_eod_and_returns_stable_contract
     assert TOKEN not in json.dumps(deps.settings.snapshot())
 
 
+def test_current_equity_and_benchmark_bars_are_available_only_after_close(deps, monkeypatch):
+    def current(url, kwargs):
+        if "/historical-candle/intraday/" in url:
+            return Response(
+                {"status": "success", "data": {"candles": [candle("2026-10-26", close=106)]}}
+            )
+        return None
+
+    calls = provider(monkeypatch, candles=[], fail=current)
+    before_close = datetime(2026, 10, 26, 9, tzinfo=timezone.utc)
+    early = live_data.sync_live(
+        deps, [COMPANY], include_news=False, now=before_close, include_current_session=True
+    )
+    assert early["observations_added"] == 0
+    assert not any("/intraday/" in url for url, _ in calls)
+    after_close = datetime(2026, 10, 26, 11, tzinfo=timezone.utc)
+    late = live_data.sync_live(
+        deps, [COMPANY], include_news=False, now=after_close, include_current_session=True
+    )
+    assert late["observations_added"] == 2 and late["errors"] == []
+    assert sum("/intraday/" in url for url, _ in calls) == 2
+    saved = deps.storage.list_observations()
+    assert {row.instrument_id for row in saved} == {COMPANY, BENCHMARK}
+    assert all(row.timestamp == after_close - timedelta(hours=1) for row in saved)
+    assert all(row.available_at == after_close for row in saved)
+
+
 def test_repeat_sync_reuses_first_availability_and_first_seen(deps, monkeypatch):
     provider(monkeypatch)
     first = live_data.sync_live(deps, [COMPANY], now=NOW)

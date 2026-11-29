@@ -1,4 +1,4 @@
-"""End-to-end presentation story (docs/PRESENTATION_PLAN.md) through the HTTP API and CLI.
+"""Legacy offline replay through the research engine and CLI.
 
 Offline replay only: an isolated copy of configs, prompts and fixtures, a temporary
 ledger, and guards that fail on any socket, provider or live-model call. Every
@@ -16,17 +16,30 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 
-import market_events.api as api_module
 from market_events.__main__ import main
-from market_events.config import LiveDataSettings, Settings
-from market_events.model_client import ModelClient
+from market_events.api import create_app
+from market_events.config import Settings
+from market_events.experiments import run_experiments
+from market_events.exporting import case_payload
+from market_events.ingestion import import_articles
+from market_events.model_client import ModelClient, ModelError
+from market_events.pipeline import (
+    Dependencies,
+    analyse_article,
+    compute_outcomes,
+    explain_run,
+    run_demo,
+)
+from market_events.plain_language import describe_run
+from market_events.schemas import MarketObservation
+from market_events.storage import Storage
 
 ROOT = Path(__file__).resolve().parents[1]
-DEMO = {"workspace": "demo", "universe": "demo"}
 NOON = "2026-01-12T12:00:00Z"
 # Equity closes 10:00 UTC (available 10:05); crude closes 11:00 UTC (available 11:05).
 BEFORE_CRUDE_SETTLES = "2026-01-12T10:30:00Z"
 LAB = "SYNTHETIC:LAB_DEMO"
+LIVE_LAB = "LIVE:NSE:ASIANPAINT"
 ENVIRONMENT = (
     "MARKET_EVENTS_MODE",
     "MARKET_EVENTS_UNIVERSE",
@@ -65,51 +78,43 @@ def story(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         offline(patch, attempts)
         root = isolated_root(tmp_path_factory.mktemp("story"))
-        settings = Settings(
-            root=root,
-            database_path=Path("data/local.sqlite"),
-            universe="live",
-            mode="replay",
-            live_data=LiveDataSettings(access_token=""),
+        path = root / "data/offline-story.sqlite"
+        settings = Settings(root=root, database_path=path, universe="demo", mode="replay")
+        runs = run_demo(root, path, mode="replay", settings=settings)
+        with Storage(path) as store:
+            deps = Dependencies(store, settings)
+            yield SimpleNamespace(root=root, path=path, deps=deps, run_ids={r.run_id for r in runs})
+    assert not attempts, "The research engine attempted an external network/model call"
+    assert not (root / "data/local.sqlite").exists()
+
+
+@pytest.fixture(scope="module")
+def lab_client(story, tmp_path_factory):
+    database = tmp_path_factory.mktemp("live-lab") / "fixture.sqlite"
+    with Storage(database) as store:
+        store.add_observations(
+            MarketObservation(
+                **{**row.model_dump(exclude={"observation_id"}), "instrument_id": LIVE_LAB}
+            )
+            for row in story.deps.storage.list_observations()
+            if row.instrument_id == LAB
         )
-        patch.setattr(
-            api_module,
-            "load_settings",
-            lambda *a, **k: pytest.fail("The API must use the supplied Settings"),
-        )
-        with TestClient(api_module.create_app(root=root, settings=settings)) as client:
-            loaded = client.post("/api/demo")
-            assert loaded.status_code == 200, loaded.text
-            yield SimpleNamespace(client=client, root=root, demo=loaded.json())
-    assert not attempts, "An endpoint attempted an external network/model call"
-    assert not (root / "data/local.sqlite").exists(), "The demo must not touch the local ledger"
+    with TestClient(
+        create_app(story.root, Settings(root=story.root, database_path=database))
+    ) as client:
+        yield client
 
 
 def analyse(story, article_id, decision_time=NOON, policy="slm_delegate"):
-    response = story.client.post(
-        "/api/analyse",
-        params=DEMO,
-        json={"article_id": article_id, "decision_time": decision_time, "policy": policy},
-    )
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def workspace(story):
-    response = story.client.get("/api/workspace", params=DEMO)
-    assert response.status_code == 200
-    return response.json()
+    cutoff = datetime.fromisoformat(decision_time.replace("Z", "+00:00"))
+    run = analyse_article(article_id, cutoff, policy, story.deps)
+    return {**run.model_dump(mode="json"), **describe_run(run)}
 
 
 def test_step1_demo_load_is_offline_labelled_synthetic_replay(story):
-    assert story.demo["provenance"] == "synthetic_fixture / recorded_replay"
-    assert len(story.demo["run_ids"]) == 3
-    view = workspace(story)
-    assert view["workspace"] == "demo" and view["universe"] == "demo"
-    assert view["mode"] == "replay" and "synthetic" in view["provenance"]
-    runs = {
-        run["article_id"]: run for run in view["runs"] if run["run_id"] in story.demo["run_ids"]
-    }
+    assert len(story.run_ids) == 3
+    view = {"runs": [run.model_dump(mode="json") for run in story.deps.storage.list_runs()]}
+    runs = {run["article_id"]: run for run in view["runs"] if run["run_id"] in story.run_ids}
     assert set(runs) == {"syn-001", "syn-002", "syn-003"}
     assert all(run["mode"] == "replay" for run in runs.values())
     assert all(call["mode"] == "replay" for run in runs.values() for call in run["calls"])
@@ -117,27 +122,24 @@ def test_step1_demo_load_is_offline_labelled_synthetic_replay(story):
 
 
 def test_step2_source_inbox_holds_only_synthetic_evidence_and_reimport_is_idempotent(story):
-    view = workspace(story)
-    assert len(view["articles"]) == 35
-    for article in view["articles"]:
-        assert article["text"].startswith("EXPLICITLY SYNTHETIC FIXTURE.")
-        assert article["source_url"].startswith("https://example.invalid/")
-    companies = {row["instrument_id"]: row for row in view["companies"]}
+    store = story.deps.storage
+    articles = store.list_articles()
+    assert len(articles) == 35
+    for article in articles:
+        assert article.text.startswith("EXPLICITLY SYNTHETIC FIXTURE.")
+        assert article.source_url.startswith("https://example.invalid/")
     for company in ("NSE:ASIANPAINT", "NSE:BERGEPAINT", "NSE:PIDILITIND"):
-        assert companies[company]["bars"] == 16
-        assert companies[company]["research_bars"] == 0  # 2026 demo never feeds the lab
-    content = (ROOT / "tests/fixtures/articles.jsonl").read_text(encoding="utf-8")
-    response = story.client.post(
-        "/api/import", params=DEMO, json={"kind": "articles", "content": content}
-    )
-    assert response.status_code == 200
-    assert response.json()["added"] == 0 and response.json()["errors"] == []
+        bars = [row for row in store.list_observations() if row.instrument_id == company]
+        assert len(bars) == 16 and all(row.timestamp.year > 2020 for row in bars)
+    imported = import_articles(ROOT / "tests/fixtures/articles.jsonl")
+    assert not imported.errors
+    assert store.add_articles(imported.records) == 0
 
 
 def test_step3_crude_shock_for_paint_maker_has_signed_components_and_contrasts(story):
     run = analyse(story, "syn-002")
     # The same request as the demo load reuses the saved decision instead of re-running.
-    assert run["run_id"] in story.demo["run_ids"]
+    assert run["run_id"] in story.run_ids
     assert run["extraction"]["company_id"] == "NSE:BERGEPAINT"
     assert run["extraction"]["commodity_id"] == "MCX:CRUDEOIL"
     assert run["exposure"]["status"] == "matched"
@@ -178,10 +180,10 @@ def test_step3_crude_shock_for_paint_maker_has_signed_components_and_contrasts(s
 
 def test_step4_and_5_saved_case_keeps_evidence_trail_and_separate_later_outcome(story):
     run = analyse(story, "syn-002")
-    before = story.client.get(f"/api/case/{run['run_id']}", params=DEMO).json()
-    outcomes = story.client.post("/api/outcomes", params=DEMO)
-    assert outcomes.status_code == 200
-    rows = {row["run_id"]: row for row in outcomes.json()}
+    store = story.deps.storage
+    saved = store.get_run(run["run_id"])
+    before = case_payload(store, saved)
+    rows = {row.run_id: row.model_dump(mode="json") for row in compute_outcomes(story.deps)}
     outcome = rows[run["run_id"]]
     assert outcome["status"] == "completed"
     assert outcome["entry_time"] == "2026-01-13T03:45:00Z"  # next session open, 09:15 IST
@@ -194,9 +196,7 @@ def test_step4_and_5_saved_case_keeps_evidence_trail_and_separate_later_outcome(
     early = analyse(story, "syn-002", BEFORE_CRUDE_SETTLES)
     assert rows[early["run_id"]]["status"] == "invalid"
 
-    case = story.client.get(f"/api/case/{run['run_id']}", params=DEMO)
-    assert case.status_code == 200
-    case = case.json()
+    case = case_payload(store, store.get_run(run["run_id"]))
     assert case["run"] == before["run"], "Computing outcomes must not rewrite the decision"
     assert case["outcome"]["run_id"] == run["run_id"]
     assert case["article"]["article_id"] == "syn-002"
@@ -213,9 +213,8 @@ def test_step4_and_5_saved_case_keeps_evidence_trail_and_separate_later_outcome(
     text = json.dumps(case)
     assert "api_key" not in text and "access_token" not in text
     # The optional explanation has no recorded replay: a clear 422, never a 500.
-    explanation = story.client.post(f"/api/explain/{run['run_id']}", params=DEMO)
-    assert explanation.status_code == 422
-    assert "No recorded replay" in explanation.json()["detail"]
+    with pytest.raises(ModelError, match="No recorded replay"):
+        explain_run(run["run_id"], story.deps)
 
 
 def test_step6_policy_comparison_is_matched_and_claims_no_unmeasured_cost(story):
@@ -223,9 +222,7 @@ def test_step6_policy_comparison_is_matched_and_claims_no_unmeasured_cost(story)
         run = analyse(story, "syn-002", policy=policy)
         assert run["assessment"]["evidence_score"] == pytest.approx(0.04)
         analyse(story, "syn-005", policy=policy)  # idempotent: reuses saved decisions
-    response = story.client.get("/api/comparisons", params=DEMO)
-    assert response.status_code == 200
-    report = response.json()
+    report = run_experiments(story.deps)
     assert "synthetic replay is not real-data validation" in report["provenance"]
     summary = {row["policy"]: row for row in report["policy_summary"]}
     assert set(summary) == {"llm_only", "slm_filter", "slm_delegate"}
@@ -252,22 +249,18 @@ def test_step6_policy_comparison_is_matched_and_claims_no_unmeasured_cost(story)
     assert 0 < delegate["abstention_rate"] < 1
 
 
-def test_step7_strategy_lab_backtest_cost_stress_and_monte_carlo_on_labelled_history(story):
-    view = workspace(story)
-    lab = next(row for row in view["companies"] if row["instrument_id"] == LAB)
-    assert lab["synthetic"] is True and "not performance evidence" in lab["source"]
-    assert lab["research_bars"] == 1566
-    study = {"company_id": LAB, "start_date": "2015-01-01", "end_date": "2020-12-31"}
-    history = story.client.post("/api/history", params=DEMO, json=study)
+def test_step7_strategy_lab_backtest_cost_stress_and_monte_carlo_on_labelled_history(lab_client):
+    study = {"company_id": LIVE_LAB, "start_date": "2015-01-01", "end_date": "2020-12-31"}
+    history = lab_client.post("/api/history", json=study)
     assert history.status_code == 200, history.text
     history = history.json()
     assert len(history["bars"]) == 1566
     assert history["actual_start"] == "2015-01-01" and history["actual_end"] == "2020-12-31"
     assert history["indicators"]["sma50"] and history["indicators"]["rsi14"]
-    assert history["manifest"]["instrument_id"] == LAB
+    assert history["manifest"]["instrument_id"] == LIVE_LAB
 
     base = {**study, "strategy": "sma_cross", "cost_bps": 10, "slippage_bps": 5}
-    result = story.client.post("/api/backtest", params=DEMO, json=base)
+    result = lab_client.post("/api/backtest", json=base)
     assert result.status_code == 200, result.text
     result = result.json()
     metrics = result["metrics"]
@@ -275,36 +268,31 @@ def test_step7_strategy_lab_backtest_cost_stress_and_monte_carlo_on_labelled_his
     assert 0 <= metrics["probabilistic_sharpe"] <= 1
     assert any("not deflated" in note for note in result["assumptions"])
     # Same pre-chosen configuration at 2x costs: never better.
-    stressed = story.client.post(
-        "/api/backtest", params=DEMO, json={**base, "cost_bps": 20, "slippage_bps": 10}
+    stressed = lab_client.post(
+        "/api/backtest", json={**base, "cost_bps": 20, "slippage_bps": 10}
     ).json()
     assert stressed["metrics"]["total_return"] < metrics["total_return"]
 
     request = {"daily_returns": result["daily_returns"], "simulations": 100, "horizon": 60}
-    first = story.client.post("/api/monte-carlo", json=request)
+    first = lab_client.post("/api/monte-carlo", json=request)
     assert first.status_code == 200
-    second = story.client.post("/api/monte-carlo", json=request).json()
+    second = lab_client.post("/api/monte-carlo", json=request).json()
     assert first.json()["metrics"] == second["metrics"]  # seeded and reproducible
     assert len(second["bands"]) == 61
     assert any("not probabilities" in note for note in second["assumptions"])
 
 
-def test_lab_history_never_enters_event_evidence_or_the_live_universe(story):
-    study = {"company_id": LAB, "start_date": "2015-01-01", "end_date": "2020-12-31"}
-    history = story.client.post("/api/history", params=DEMO, json=study).json()
-    lab_ids = set(history["manifest"]["supporting_observation_ids"])
+def test_lab_history_never_enters_event_evidence_or_the_live_universe(story, lab_client):
+    store = story.deps.storage
+    lab_ids = {row.observation_id for row in store.list_observations() if row.instrument_id == LAB}
     assert len(lab_ids) == 1566
-    view = workspace(story)
-    assert view["runs"]
-    for run in view["runs"]:
-        ids = set((run["features"] or {}).get("observation_ids", []))
-        ids |= set((run["technicals"] or {}).get("observation_ids", []))
+    for run in store.list_runs():
+        ids = set(run.features.observation_ids if run.features else [])
+        ids.update(run.technicals.observation_ids if run.technicals else [])
         assert not ids & lab_ids
-        assert (run["extraction"] or {}).get("company_id") != LAB
-    assert story.client.post("/api/history", json=study).status_code == 422  # live universe
-    # The 2026 demo equities stay excluded from the 2020-capped lab.
-    demo_company = {**study, "company_id": "NSE:BERGEPAINT"}
-    assert story.client.post("/api/history", params=DEMO, json=demo_company).status_code == 422
+        assert not run.extraction or run.extraction.company_id != LAB
+    study = {"company_id": LAB, "start_date": "2015-01-01", "end_date": "2020-12-31"}
+    assert lab_client.post("/api/history", json=study).status_code == 422
 
 
 def test_cli_replays_the_same_story_and_exports(tmp_path, monkeypatch, capsys):
@@ -340,7 +328,7 @@ def test_cli_replays_the_same_story_and_exports(tmp_path, monkeypatch, capsys):
     )
 
 
-def test_api_adds_plain_language_and_featured_story_without_persisting_them(story):
+def test_plain_language_uses_saved_evidence_without_rewriting_it(story):
     run = analyse(story, "syn-002")
     assert "Berger Paints beat its benchmark by 0.8%" in run["plain_summary"]
     assert "crude oil rose 1.5%" in run["plain_summary"]
@@ -348,41 +336,21 @@ def test_api_adds_plain_language_and_featured_story_without_persisting_them(stor
     assert run["score_formula"].startswith("0.6 × (+0.40 equity vs benchmark)")
     early = analyse(story, "syn-002", BEFORE_CRUDE_SETTLES)
     assert early["plain_summary"].startswith("No assessment for Berger Paints")
-    case = story.client.get(f"/api/case/{run['run_id']}", params=DEMO).json()
-    assert case["run"]["plain_summary"] == run["plain_summary"]
-    view = workspace(story)
-    assert all("plain_summary" in saved for saved in view["runs"])
-    featured = {a["article_id"]: a for a in view["articles"] if a["featured"]}
-    assert {k: v["story_role"] for k, v in featured.items()} == {
-        "syn-001": "earnings",
-        "syn-002": "crude_shock",
-        "syn-003": "order",
-        "syn-004": "irrelevant",
-        "syn-005": "unconfirmed",
-    }
-    assert [entry["article_id"] for entry in view["demo_story"]][0] == "syn-002"
-    assert all(a["story_role"] is None for a in view["articles"] if not a["featured"])
-    # Display-only: the ledger record has no plain-language fields.
-    from market_events.storage import Storage
-
-    with Storage(story.root / "data/web_demo.sqlite") as store:
-        assert "plain_summary" not in store.get_run(run["run_id"]).model_dump_json()
-    live = story.client.get("/api/workspace").json()
-    assert live["demo_story"] == [] and all(not a["featured"] for a in live["articles"])
+    saved = story.deps.storage.get_run(run["run_id"])
+    assert describe_run(saved)["plain_summary"] == run["plain_summary"]
+    assert "plain_summary" not in saved.model_dump_json()
 
 
-def test_backtest_walk_forward_shows_in_and_out_of_sample_side_by_side(story):
+def test_backtest_walk_forward_shows_in_and_out_of_sample_side_by_side(lab_client):
     base = {
-        "company_id": LAB,
+        "company_id": LIVE_LAB,
         "start_date": "2019-01-01",
         "end_date": "2020-12-31",
         "strategy": "sma_cross",
     }
-    plain = story.client.post("/api/backtest", params=DEMO, json=base).json()
+    plain = lab_client.post("/api/backtest", json=base).json()
     assert "walk_forward" not in plain  # backward compatible when not requested
-    response = story.client.post(
-        "/api/backtest", params=DEMO, json={**base, "walk_forward_split": "2020-01-01"}
-    )
+    response = lab_client.post("/api/backtest", json={**base, "walk_forward_split": "2020-01-01"})
     assert response.status_code == 200, response.text
     result = response.json()
     assert result["metrics"] == plain["metrics"]  # full-window result unchanged
@@ -396,17 +364,15 @@ def test_backtest_walk_forward_shows_in_and_out_of_sample_side_by_side(story):
             split[side]["metrics"]
         )
     for bad in ("2019-01-01", "2021-01-01"):
-        rejected = story.client.post(
-            "/api/backtest", params=DEMO, json={**base, "walk_forward_split": bad}
-        )
+        rejected = lab_client.post("/api/backtest", json={**base, "walk_forward_split": bad})
         assert rejected.status_code == 422
 
 
 def test_lab_history_extension_keeps_earlier_bars_so_reloading_the_demo_is_safe(story):
     # A ledger loaded before the 2015-2018 extension already holds the 2019-2020 bars.
     # Those rows are unchanged, so loading the demo again must not hit an immutable conflict.
-    again = story.client.post("/api/demo")
-    assert again.status_code == 200, again.text
+    again = run_demo(story.root, story.path, mode="replay", settings=story.deps.settings)
+    assert {run.run_id for run in again} == story.run_ids
     rows = (ROOT / "tests/fixtures/synthetic_lab_history.csv").read_text().splitlines()[1:]
     last_2018 = next(r for r in reversed(rows) if r.split(",")[2].startswith("2018"))
     first_2019 = next(r for r in rows if r.split(",")[2].startswith("2019"))

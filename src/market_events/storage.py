@@ -10,6 +10,7 @@ separately and may be recomputed without altering the original decision.
 
 import json
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
@@ -196,6 +197,75 @@ PORTFOLIO_SCHEMA = """CREATE TABLE IF NOT EXISTS portfolios (
     scope TEXT PRIMARY KEY, revision INTEGER NOT NULL CHECK(revision > 0), data TEXT
 )"""
 
+PIPELINE_RUN_SCHEMA = """CREATE TABLE IF NOT EXISTS pipeline_runs (
+    refresh_id TEXT PRIMARY KEY,
+    "trigger" TEXT NOT NULL CHECK("trigger" IN ('cron', 'manual')),
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL CHECK(status IN (
+        'started', 'syncing', 'analysing', 'finished_ok', 'finished_partial', 'failed', 'abandoned'
+    )),
+    decision_time TEXT,
+    counts JSONB NOT NULL DEFAULT '{}',
+    errors JSONB NOT NULL DEFAULT '[]',
+    code_version TEXT
+)"""
+
+
+def read_pipeline_status(connection) -> dict:
+    """Read freshness without creating tables or loading entire ledger records."""
+    result = {
+        "latest_refresh": None,
+        "last_finished_at": None,
+        "latest_bars": {},
+        "latest_article_first_seen_at": None,
+    }
+    if connection is None:
+        return result
+    result["latest_bars"] = dict(
+        connection.execute(
+            "SELECT instrument_id, MAX(timestamp) FROM market_observations "
+            "WHERE instrument_id LIKE 'LIVE:%' GROUP BY instrument_id ORDER BY instrument_id"
+        ).fetchall()
+    )
+    result["latest_article_first_seen_at"] = connection.execute(
+        "SELECT MAX(first_seen_at) FROM articles WHERE article_id LIKE 'LIVE:%'"
+    ).fetchone()[0]
+    if (
+        isinstance(connection, sqlite3.Connection)
+        and not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='pipeline_runs'"
+        ).fetchone()
+    ):
+        return result
+    row = connection.execute(
+        'SELECT refresh_id, "trigger", started_at, finished_at, status, decision_time, '
+        "counts, errors, code_version FROM pipeline_runs "
+        "ORDER BY started_at DESC, refresh_id DESC LIMIT 1"
+    ).fetchone()
+    if row:
+        fields = (
+            "refresh_id",
+            "trigger",
+            "started_at",
+            "finished_at",
+            "status",
+            "decision_time",
+            "counts",
+            "errors",
+            "code_version",
+        )
+        latest = dict(zip(fields, row))
+        for field in ("counts", "errors"):
+            if isinstance(latest[field], str):
+                latest[field] = json.loads(latest[field])
+        result["latest_refresh"] = latest
+        result["last_finished_at"] = connection.execute(
+            "SELECT MAX(finished_at) FROM pipeline_runs "
+            "WHERE status IN ('finished_ok', 'finished_partial')"
+        ).fetchone()[0]
+    return result
+
 
 class PortfolioConflict(ValueError):
     """A stale portfolio write must not overwrite another confirmed save."""
@@ -232,10 +302,49 @@ class Storage:
             if version == 2:
                 _migrate_v3(self.connection)
             self.connection.execute(PORTFOLIO_SCHEMA)
+            self.connection.execute(PIPELINE_RUN_SCHEMA)
             self.connection.commit()
         except Exception:
             self.connection.close()
             raise
+
+    def start_pipeline_run(self, refresh_id: str, trigger: str, code_version: str | None) -> None:
+        now = datetime.now(timezone.utc)
+        with self.connection:
+            self.connection.execute(
+                "UPDATE pipeline_runs SET status = 'abandoned', finished_at = ? "
+                "WHERE status IN ('started', 'syncing', 'analysing') AND started_at < ?",
+                (now.isoformat(), (now - timedelta(minutes=10)).isoformat()),
+            )
+            self.connection.execute(
+                'INSERT INTO pipeline_runs(refresh_id, "trigger", started_at, status, code_version) '
+                "VALUES (?, ?, ?, 'started', ?)",
+                (refresh_id, trigger, now.isoformat(), code_version),
+            )
+
+    def update_pipeline_run(
+        self,
+        refresh_id: str,
+        status: str,
+        *,
+        decision_time: str | None = None,
+        counts: dict | None = None,
+        errors: list | None = None,
+        finished: bool = False,
+    ) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE pipeline_runs SET status = ?, decision_time = ?, counts = ?, errors = ?, "
+                "finished_at = ? WHERE refresh_id = ?",
+                (
+                    status,
+                    decision_time,
+                    json.dumps(counts or {}),
+                    json.dumps(errors or []),
+                    datetime.now(timezone.utc).isoformat() if finished else None,
+                    refresh_id,
+                ),
+            )
 
     def portfolio(self, scope: str) -> dict:
         row = self.connection.execute(

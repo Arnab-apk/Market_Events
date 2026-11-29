@@ -1,9 +1,7 @@
 """Paper portfolio CLI subcommands and HTTP routes: offline smoke and error contracts."""
 
 import json
-import shutil
 import socket
-from pathlib import Path
 
 import pytest
 import requests
@@ -12,8 +10,16 @@ from fastapi.testclient import TestClient
 import market_events.api as api_module
 from market_events.__main__ import main
 from market_events.config import LiveDataSettings, Settings
-from market_events.schemas import PAPER_LABEL, PaperPlan, ScreenResult
-from test_paper_portfolio import AS_OF, EXPECTED, load_paper_fixture, rules_root
+from market_events.schemas import PAPER_LABEL, MarketObservation, PaperPlan, ScreenResult
+from market_events.storage import Storage
+from test_paper_portfolio import (
+    AS_OF,
+    EXPECTED,
+    fixture_observations,
+    fixture_runs,
+    load_paper_fixture,
+    rules_root,
+)
 
 AS_OF_TEXT = "2020-12-31T15:30:00+05:30"
 AAA, BBB = "SYNTHETIC:NSE:AAA", "SYNTHETIC:NSE:BBB"
@@ -123,67 +129,100 @@ def test_paper_cli_errors_are_clean(workspace, capsys, tmp_path):
 # ---------------------------------------------------------------------------
 
 
+def live(identifier):
+    return identifier.replace("SYNTHETIC:", "LIVE:", 1)
+
+
 @pytest.fixture
 def web(workspace, monkeypatch):
-    root, database = workspace
-    monkeypatch.setenv("MARKET_EVENTS_DEMO_DATABASE", str(database))
+    root, _ = workspace
+    path = root / "data/live-fixture.sqlite"
+    figures = fixture_observations()
+    instruments = {live(row.instrument_id) for row in figures}
+    live_universe = {
+        "version": "http-test-v1",
+        "source": "https://fixtures.invalid/paper",
+        "instruments": [
+            {
+                "instrument_id": identifier,
+                "name": identifier,
+                "trading_symbol": identifier.split(":")[-1],
+                "exchange": "NSE",
+                "currency": "INR",
+                "unit": "share",
+                "market_family": "equity",
+                "source": "https://fixtures.invalid/paper",
+            }
+            for identifier in sorted(instruments)
+        ],
+    }
+    (root / "configs/live_universe.json").write_text(json.dumps(live_universe), encoding="utf-8")
+    with Storage(path) as store:
+        store.add_observations(
+            MarketObservation(
+                **{
+                    **row.model_dump(exclude={"observation_id"}),
+                    "instrument_id": live(row.instrument_id),
+                }
+            )
+            for row in figures
+        )
+        for article, run in fixture_runs():
+            article.article_id = live(article.article_id)
+            run.article_id = article.article_id
+            run.extraction.company_id = live(run.extraction.company_id)
+            store.add_articles([article])
+            store.save_run(run)
     monkeypatch.setenv("MARKET_EVENTS_WEB_ORIGIN", "http://127.0.0.1:3000")
-    settings = Settings(
-        root=root,
-        database_path=Path("data/local.sqlite"),
-        universe="live",
-        mode="replay",
-        live_data=LiveDataSettings(access_token=""),
-    )
-    app = api_module.create_app(root=root, settings=settings)
-    with TestClient(app) as client:
+    settings = Settings(root=root, database_path=path, live_data=LiveDataSettings(access_token=""))
+    with TestClient(api_module.create_app(root=root, settings=settings)) as client:
         yield client, root
-
-
-DEMO = {"workspace": "demo", "universe": "demo"}
 
 
 def test_api_screen_size_and_rebalance(web):
     client, root = web
-    screen = client.post("/api/paper/screen", params=DEMO, json={"as_of": AS_OF_TEXT})
+    screen = client.post("/api/paper/screen", json={"as_of": AS_OF_TEXT})
     assert screen.status_code == 200, screen.text
-    assert screen.json()["shortlist"] == EXPECTED["shortlist"]
+    assert screen.json()["shortlist"] == [live(identifier) for identifier in EXPECTED["shortlist"]]
 
-    size = client.post("/api/paper/size", params=DEMO, json={"as_of": AS_OF_TEXT})
+    size = client.post("/api/paper/size", json={"as_of": AS_OF_TEXT})
     assert size.status_code == 200, size.text
     plan = PaperPlan.model_validate(size.json())
-    assert {p.instrument_id: p.quantity for p in plan.proposals} == EXPECTED["quantities"]
+    assert {p.instrument_id: p.quantity for p in plan.proposals} == {
+        live(identifier): qty for identifier, qty in EXPECTED["quantities"].items()
+    }
     assert plan.as_of == AS_OF and plan.label == PAPER_LABEL
     assert not (root / "runs").exists(), "API routes are read-only and save nothing"
 
     body = {
         "as_of": AS_OF_TEXT,
         "positions": [
-            {"instrument_id": AAA, "quantity": 40},
-            {"instrument_id": BBB, "quantity": 40},
+            {"instrument_id": live(AAA), "quantity": 40},
+            {"instrument_id": live(BBB), "quantity": 40},
         ],
         "cash_inr": 9200,
     }
-    rebalance = client.post("/api/paper/rebalance", params=DEMO, json=body)
+    rebalance = client.post("/api/paper/rebalance", json=body)
     assert rebalance.status_code == 200, rebalance.text
     assert {v["verdict"] for v in rebalance.json()["verdicts"]} == {"PASS"}
 
 
 def test_api_budget_and_universe_scoping(web, workspace):
     client, root = web
-    sized = client.post(
-        "/api/paper/size", params=DEMO, json={"as_of": AS_OF_TEXT, "budget_inr": 50000}
-    )
+    sized = client.post("/api/paper/size", json={"as_of": AS_OF_TEXT, "budget_inr": 50000})
     assert sized.status_code == 200 and sized.json()["budget_inr"] == 50000
-    # The same synthetic records in the local workspace are invisible to the live universe.
-    shutil.copy(workspace[1], root / "data/local.sqlite")
-    live = client.post(
-        "/api/paper/size",
-        params={"workspace": "local", "universe": "live"},
-        json={"as_of": AS_OF_TEXT},
+    assert (
+        client.post(
+            "/api/paper/size", params={"universe": "demo"}, json={"as_of": AS_OF_TEXT}
+        ).status_code
+        == 422
     )
-    assert live.status_code == 200, live.text
-    assert live.json()["proposals"] == [] and live.json()["warnings"]
+    # A legacy ledger can remain on disk without exposing its synthetic records publicly.
+    settings = Settings(root=root, database_path=workspace[1])
+    with TestClient(api_module.create_app(root=root, settings=settings)) as legacy:
+        response = legacy.post("/api/paper/size", json={"as_of": AS_OF_TEXT})
+    assert response.status_code == 200, response.text
+    assert response.json()["proposals"] == [] and response.json()["warnings"]
 
 
 @pytest.mark.parametrize(
@@ -197,7 +236,7 @@ def test_api_budget_and_universe_scoping(web, workspace):
             "/api/paper/rebalance",
             {
                 "as_of": AS_OF_TEXT,
-                "positions": [{"instrument_id": AAA, "quantity": -1}],
+                "positions": [{"instrument_id": live(AAA), "quantity": -1}],
                 "cash_inr": 0,
             },
         ),
@@ -206,7 +245,7 @@ def test_api_budget_and_universe_scoping(web, workspace):
 )
 def test_api_rejects_malformed_requests(web, path, body):
     client, _ = web
-    assert client.post(path, params=DEMO, json=body).status_code == 422
+    assert client.post(path, json=body).status_code == 422
 
 
 def test_api_unknown_holding_is_a_clean_422(web):
@@ -216,5 +255,5 @@ def test_api_unknown_holding_is_a_clean_422(web):
         "positions": [{"instrument_id": "SYNTHETIC:NSE:ZZZ", "quantity": 1}],
         "cash_inr": 0,
     }
-    response = client.post("/api/paper/rebalance", params=DEMO, json=body)
+    response = client.post("/api/paper/rebalance", json=body)
     assert response.status_code == 422 and "SYNTHETIC:NSE:ZZZ" in response.json()["detail"]

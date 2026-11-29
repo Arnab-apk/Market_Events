@@ -24,9 +24,8 @@ test-results/
 web/tests/screenshots/
 diagnostics/local/
 
-# Local/private records; the committed synthetic fixture is the only exception
+# Local/private records
 data/*
-!data/web_demo.sqlite
 runs/
 scratch/
 reports/

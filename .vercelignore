@@ -13,7 +13,11 @@ web/.env*
 **/.next/
 *.tsbuildinfo
 data/*
-!data/web_demo.sqlite
+tests/
+configs/companies.json
+configs/demo_story.json
+configs/exposure_rules.json
+configs/synthetic_lab.json
 runs/
 scratch/
 scratch-demo.json

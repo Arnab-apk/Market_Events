@@ -6,8 +6,10 @@ import io
 import json
 import socket
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 
 import pytest
@@ -122,7 +124,6 @@ def web(tmp_path, monkeypatch):
         yield SimpleNamespace(
             root=tmp_path,
             database=tmp_path / "data/local.sqlite",
-            demo_database=tmp_path / "data/web_demo.sqlite",
             settings=settings,
             app=app,
             client=client,
@@ -156,7 +157,7 @@ def test_portfolio_persistence_validation_and_conflicts(web):
         assert other.post(endpoint, json={"revision": 0, "snapshot": None}).status_code == 409
         invalid = {**snapshot, "paper": {"startingCash": 1000, "cash": 0}}
         assert other.post(endpoint, json={"revision": 1, "snapshot": invalid}).status_code == 422
-        assert other.get("/api/portfolio?universe=demo").json()["snapshot"] is None
+        assert other.get("/api/portfolio?universe=demo").status_code == 422
         assert other.post(endpoint, json={"revision": 1, "snapshot": None}).json()["revision"] == 2
         assert other.post(endpoint, json={"revision": 0, "snapshot": snapshot}).status_code == 409
 
@@ -294,19 +295,25 @@ def test_gets_on_absent_workspaces_do_not_create_database_or_directories(web, mo
     forbid_writer(monkeypatch)
     before = snapshot(web.root)
     assert web.client.get("/api/health").json() == {"status": "ok", "history_end": "2020-12-31"}
-    for params in ({}, {"universe": "demo"}, {"workspace": "demo", "universe": "live"}):
+    for params in ({}, {"workspace": "local", "universe": "live"}):
         response = web.client.get("/api/workspace", params=params)
         assert response.status_code == 200
         assert response.headers["cache-control"] == "no-store"
         payload = response.json()
         assert payload["exists"] is False
+        assert (payload["workspace"], payload["universe"], payload["mode"]) == (
+            "local",
+            "live",
+            "live",
+        )
+        assert payload["companies"][0]["latest_change"] is None
         assert payload["articles"] == payload["runs"] == payload["outcomes"] == []
         assert payload["observations_count"] == 0
         assert payload["history_end"] == "2020-12-31"
         assert web.client.get("/api/comparisons", params=params).status_code == 200
         assert web.client.get("/api/case/missing", params=params).status_code == 404
     assert snapshot(web.root) == before
-    assert not web.database.exists() and not web.demo_database.exists()
+    assert not web.database.exists()
     assert not (web.root / "data").exists()
 
 
@@ -315,6 +322,7 @@ def test_existing_database_gets_use_readonly_connections_and_do_not_migrate(popu
     # Full tables with a legacy version marker: GET must not run Storage migrations.
     with sqlite3.connect(web.database) as connection:
         connection.execute("PRAGMA user_version = 1")
+        connection.execute("DROP TABLE pipeline_runs")
     before = snapshot(web.root)
     connections = []
     real_connect = sqlite3.connect
@@ -325,14 +333,10 @@ def test_existing_database_gets_use_readonly_connections_and_do_not_migrate(popu
 
     monkeypatch.setattr(sqlite3, "connect", traced_connect)
     forbid_writer(monkeypatch)
-    for params, own_run in (
-        ({"universe": "live"}, "live-run"),
-        ({"universe": "demo"}, "synthetic-run"),
-    ):
-        for path in ("/api/workspace", "/api/comparisons", f"/api/case/{own_run}"):
-            response = web.client.get(path, params=params)
-            assert response.status_code == 200, response.text
-            assert response.headers["cache-control"] == "no-store"
+    for path in ("/api/workspace", "/api/comparisons", "/api/case/live-run", "/api/status"):
+        response = web.client.get(path)
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "no-store"
     assert connections
     assert all("mode=ro" in path and options.get("uri") is True for path, options in connections)
     assert snapshot(web.root) == before
@@ -340,53 +344,40 @@ def test_existing_database_gets_use_readonly_connections_and_do_not_migrate(popu
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 1
 
 
-@pytest.mark.parametrize(
-    "universe,own,opposite,instrument",
-    [
-        ("live", "live-run", "synthetic-run", LIVE),
-        ("demo", "synthetic-run", "live-run", SYNTHETIC),
-    ],
-)
-def test_workspace_and_cases_hide_opposite_namespace(
-    populated, universe, own, opposite, instrument
-):
+def test_workspace_and_cases_hide_legacy_non_live_namespace(populated):
     web = populated
-    response = web.client.get("/api/workspace", params={"universe": universe})
+    response = web.client.get("/api/workspace")
     assert response.status_code == 200
     payload = response.json()
-    assert {r["run_id"] for r in payload["runs"]} == {own}
-    assert {o["run_id"] for o in payload["outcomes"]} == {own}
+    assert {r["run_id"] for r in payload["runs"]} == {"live-run"}
+    assert {o["run_id"] for o in payload["outcomes"]} == {"live-run"}
     assert payload["observations_count"] == 5
-    assert payload["companies"][0]["instrument_id"] == instrument
-    assert payload["companies"][0]["bars"] == 5
-    assert payload["companies"][0]["research_bars"] == 4
-    assert payload["companies"][0]["latest_close"] == 9999
-    assert web.client.get(f"/api/case/{own}", params={"universe": universe}).status_code == 200
-    assert web.client.get(f"/api/case/{opposite}", params={"universe": universe}).status_code == 404
-    assert web.client.get(f"/api/case/{opposite}", params={"universe": universe}).json() == {
-        "detail": "Saved run not found in this universe"
-    }
+    company = payload["companies"][0]
+    assert company["instrument_id"] == LIVE
+    assert company["bars"] == 5 and company["research_bars"] == 4
+    assert company["latest_close"] == 9999
+    assert company["latest_change"] == pytest.approx(9999 / 121 - 1)
+    assert web.client.get("/api/case/live-run").status_code == 200
+    assert web.client.get("/api/case/synthetic-run").status_code == 404
 
 
-@pytest.mark.parametrize(
-    "universe,own,opposite",
-    [
-        ("live", "live-run", "synthetic-run"),
-        ("demo", "synthetic-run", "live-run"),
-    ],
-)
-def test_comparisons_outcomes_and_manifests_are_scoped_to_selected_universe(
-    populated,
-    universe,
-    own,
-    opposite,
-):
-    response = populated.client.get("/api/comparisons", params={"universe": universe})
+def test_workspace_latest_change_requires_two_comparable_closes(web):
+    first, second = price_rows()[:2]
+    with Storage(web.database) as store:
+        store.add_observations([first])
+        assert web.client.get("/api/workspace").json()["companies"][0]["latest_change"] is None
+        payload = second.model_dump(exclude={"observation_id"})
+        store.add_observations([MarketObservation(**{**payload, "currency": "USD"})])
+    assert web.client.get("/api/workspace").json()["companies"][0]["latest_change"] is None
+
+
+def test_comparisons_outcomes_and_manifests_exclude_legacy_synthetic_data(populated):
+    response = populated.client.get("/api/comparisons")
     assert response.status_code == 200
     payload = response.json()
-    assert {r["run_id"] for r in payload["run_manifest"]} == {own}
-    assert {r["run_id"] for r in payload["outcomes"]} == {own}
-    assert opposite not in json.dumps(payload)
+    assert {r["run_id"] for r in payload["run_manifest"]} == {"live-run"}
+    assert {r["run_id"] for r in payload["outcomes"]} == {"live-run"}
+    assert "synthetic-run" not in json.dumps(payload)
     assert sum(row["runs"] for row in payload["policy_summary"]) == 1
 
 
@@ -404,7 +395,6 @@ def test_corrupt_database_get_returns_sanitized_error_without_writing(web):
 @pytest.mark.parametrize(
     "path",
     [
-        "/api/demo",
         "/api/import",
         "/api/analyse",
         "/api/explain/missing",
@@ -729,20 +719,17 @@ def test_monte_carlo_http_validation_has_no_storage_side_effects(web, changes):
 
 
 @pytest.mark.parametrize("kind", ["articles", "prices"])
-@pytest.mark.parametrize("universe,accepted", [("live", LIVE), ("demo", SYNTHETIC)])
-def test_explicit_import_persists_only_matching_namespace_and_deduplicates(
-    web, kind, universe, accepted
-):
+def test_explicit_import_persists_only_matching_namespace_and_deduplicates(web, kind):
     if kind == "articles":
         records = [article("LIVE:NEWS:import"), article("synthetic-import")]
         content = "\n".join(record.model_dump_json() for record in records)
-        expected_id = records[0 if universe == "live" else 1].article_id
+        expected_id = records[0].article_id
     else:
         content = prices_csv([price_rows()[0], price_rows(SYNTHETIC)[0]])
-        expected_id = accepted
+        expected_id = LIVE
     assert not web.database.exists()
     result = web.client.post(
-        "/api/import", params={"universe": universe}, json={"kind": kind, "content": content}
+        "/api/import", params={"universe": "live"}, json={"kind": kind, "content": content}
     )
     assert result.status_code == 200, result.text
     assert result.json()["added"] == 1
@@ -757,7 +744,7 @@ def test_explicit_import_persists_only_matching_namespace_and_deduplicates(
         )
         assert actual == [expected_id]
     again = web.client.post(
-        "/api/import", params={"universe": universe}, json={"kind": kind, "content": content}
+        "/api/import", params={"universe": "live"}, json={"kind": kind, "content": content}
     )
     assert again.status_code == 200 and again.json()["added"] == 0
 
@@ -774,28 +761,6 @@ def test_explicit_import_retains_immutable_saved_price_on_conflicting_revision(w
     assert "Immutable record conflict" in response.json()["errors"][0]["error"]
     with Storage(web.database) as store:
         assert store.list_observations() == [original]
-
-
-def test_demo_workspace_is_a_separate_ledger_and_uses_supplied_settings_copy(web):
-    local = web.client.post(
-        "/api/import",
-        json={"kind": "articles", "content": article("LIVE:NEWS:local").model_dump_json()},
-    )
-    assert local.status_code == 200 and local.json()["added"] == 1
-    before_local = web.database.read_bytes()
-    demo = web.client.post(
-        "/api/import",
-        params={"workspace": "demo", "universe": "live"},
-        json={"kind": "articles", "content": article("synthetic-demo").model_dump_json()},
-    )
-    assert demo.status_code == 200 and demo.json()["added"] == 1
-    view = web.client.get("/api/workspace", params={"workspace": "demo", "universe": "live"}).json()
-    assert view["universe"] == "demo" and view["mode"] == "replay"
-    assert [a["article_id"] for a in view["articles"]] == ["synthetic-demo"]
-    assert web.demo_database.exists() and web.database.read_bytes() == before_local
-    assert web.settings.database_path == Path("data/local.sqlite")
-    assert web.settings.universe == "live" and web.settings.mode == "replay"
-    assert web.settings.live_data.access_token.get_secret_value() == ""
 
 
 @pytest.mark.parametrize("kind", ["historical", "live"])
@@ -848,7 +813,8 @@ def test_provider_sync_is_rejected_outside_live_local_workspace(web, params):
 @pytest.mark.parametrize(
     "params,source,mode",
     [
-        ({"universe": "live"}, "synthetic-one", "replay"),
+        ({"universe": "live"}, "synthetic-one", "live"),
+        ({}, "LIVE:NEWS:one", "replay"),
         ({"universe": "demo"}, "LIVE:NEWS:one", "replay"),
         ({"workspace": "demo"}, "synthetic-one", "live"),
     ],
@@ -921,27 +887,195 @@ def test_saved_analysis_explanation_and_outcome_actions_are_explicit_and_scoped(
     assert web.settings.mode == "replay"
 
 
-def test_demo_generation_requires_post_and_passes_separate_replay_destination(web, monkeypatch):
+@pytest.mark.parametrize("path", ["/api/demo", "/api/investment-demo"])
+def test_removed_demo_endpoints_cannot_write(web, path):
+    before = snapshot(web.root)
+    assert web.client.get(path).status_code == 404
+    assert web.client.post(path).status_code == 404
+    assert snapshot(web.root) == before
+
+
+def test_cron_requires_configured_bearer_before_even_opening_storage(web, monkeypatch):
+    path = "/api/cron/live-refresh"
+    monkeypatch.delenv("CRON_SECRET", raising=False)
+    for headers in ({}, {"Authorization": "Bearer fixture-cron-key"}):
+        assert web.client.get(path, headers=headers).status_code == 401
+    monkeypatch.setenv("CRON_SECRET", "fixture-cron-key")
+    assert web.client.get(path).status_code == 401
+    assert web.client.get(path, headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert not web.database.exists()
+    response = web.client.get(path, headers={"Authorization": "Bearer fixture-cron-key"})
+    assert response.status_code == 503
+    status = web.client.get("/api/status").json()
+    assert status["latest_refresh"]["status"] == "failed"
+    assert status["last_finished_at"] is None
+
+
+def test_cron_syncs_then_analyzes_bounded_recent_unprocessed_sources(web, monkeypatch):
+    monkeypatch.setenv("CRON_SECRET", "fixture-cron-key")
+    web.settings.live_data = LiveDataSettings(access_token="fixture-provider")
+    web.settings.slm.model = web.settings.llm.model = "fixture-model"
+    eligible = [article(f"LIVE:NEWS:cron-{i}") for i in range(4)]
+    stale = article("LIVE:NEWS:stale").model_copy(
+        update={"published_at": CUTOFF - timedelta(days=8)}
+    )
     calls = []
 
-    def recorded_demo(root, database_path, mode, settings=None):
-        calls.append((root, database_path, mode))
-        # The app passes its own demo configuration, so local .env is never re-read.
-        assert settings is not None and settings is not web.settings
-        assert (settings.universe, settings.mode) == ("demo", "replay")
-        assert settings.database_path == web.demo_database
-        return [SimpleNamespace(run_id="recorded-run")]
+    def sync(deps, companies, **kwargs):
+        assert companies == [LIVE]
+        assert kwargs["include_current_session"] and kwargs["include_news"]
+        assert kwargs["deadline"] > 0
+        assert deps.settings.live_data.news_max_pages == 1
+        deps.storage.add_articles(eligible + [stale])
+        return {
+            "decision_time": CUTOFF.isoformat(),
+            "article_ids": [item.article_id for item in eligible + [stale]],
+            "errors": [],
+        }
 
-    monkeypatch.setattr(api_module, "run_demo", recorded_demo)
-    assert web.client.get("/api/workspace", params={"workspace": "demo"}).status_code == 200
-    assert calls == []
-    response = web.client.post("/api/demo")
-    assert response.status_code == 200
-    assert response.json()["run_ids"] == ["recorded-run"]
-    assert calls == [(web.root, web.demo_database, "replay")]
-    assert web.settings.universe == "live" and web.settings.database_path == Path(
-        "data/local.sqlite"
+    def analysis(deps, sources, cutoff, *, limit):
+        assert limit == 1 and cutoff == CUTOFF and deps.settings.mode == "live"
+        source = sources[0]
+        assert deps.storage.get_article(source) is not None
+        calls.append(source)
+        deps.storage.save_run(run(source, source))
+        return [{"article_id": source, "status": "ineligible"}]
+
+    monkeypatch.setattr(api_module, "sync_live", sync)
+    monkeypatch.setattr(api_module, "analyse_synced_news", analysis)
+    headers = {"Authorization": "Bearer fixture-cron-key"}
+    for expected in (3, 1, 0):
+        response = web.client.get("/api/cron/live-refresh", headers=headers)
+        assert response.status_code == 200, response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert len(response.json()["analysis"]) == expected
+        assert response.json()["status"] == ("partial" if expected == 3 else "ok")
+    assert calls == [item.article_id for item in reversed(eligible)]
+
+
+def test_hosted_api_requires_bearer_for_writes_but_allows_read_only_compute(web, monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("CRON_SECRET", raising=False)
+    rules = Path(__file__).resolve().parents[1] / "configs" / "screener_rules.json"
+    (web.root / "configs" / "screener_rules.json").write_text(
+        rules.read_text(encoding="utf-8"), encoding="utf-8"
     )
+    replacements = {"{run_id}": "run", "{kind}": "live"}
+    allowed = {"/api/investment/screen", "/api/price-outlook"}
+    for route in web.app.routes:
+        if "POST" not in getattr(route, "methods", ()) or route.path in allowed:
+            continue
+        path = route.path
+        for parameter, value in replacements.items():
+            path = path.replace(parameter, value)
+        response = web.client.post(path, headers={"Origin": "http://localhost:3000"}, json={})
+        assert response.status_code == 403, (path, response.text)
+    assert web.client.get("/api/workspace").status_code == 200
+    for path in allowed:
+        assert web.client.post(path, json={"as_of": CUTOFF.isoformat()}).status_code == 200
+    assert not web.database.exists()
+    monkeypatch.setenv("CRON_SECRET", "fixture-cron-key")
+    payload = {"kind": "articles", "content": article("LIVE:NEWS:authorized").model_dump_json()}
+    assert web.client.post("/api/import", json=payload).status_code == 403
+    headers = {"Authorization": "Bearer fixture-cron-key"}
+    assert web.client.post("/api/import", headers=headers, json=payload).json()["added"] == 1
+
+
+@pytest.mark.parametrize("previous_status", ["failed", "partial", "interrupted"])
+def test_cron_retries_recent_unsuccessful_runs_even_when_not_returned_again(
+    web,
+    monkeypatch,
+    previous_status,
+):
+    monkeypatch.setenv("CRON_SECRET", "fixture-cron-key")
+    web.settings.live_data = LiveDataSettings(access_token="fixture-provider")
+    web.settings.slm.model = web.settings.llm.model = "fixture-model"
+    identifier = "LIVE:NEWS:retry"
+    previous = run("previous-run", identifier)
+    previous.status = previous_status
+    with Storage(web.database) as store:
+        store.add_articles([article(identifier)])
+        store.save_run(previous)
+
+    def sync(*args, **kwargs):
+        return {
+            "article_ids": [],
+            "errors": [],
+            "decision_time": (CUTOFF + timedelta(days=1)).isoformat(),
+        }
+
+    def analyse(deps, sources, cutoff, *, limit):
+        assert sources == [identifier] and limit == 1
+        assert cutoff > previous.decision_time
+        deps.storage.save_run(run("retried-run", identifier))
+        return [{"article_id": identifier, "status": "ineligible"}]
+
+    monkeypatch.setattr(api_module, "sync_live", sync)
+    monkeypatch.setattr(api_module, "analyse_synced_news", analyse)
+    headers = {"Authorization": "Bearer fixture-cron-key"}
+    path = "/api/cron/live-refresh"
+    assert web.client.get(path, headers=headers).json()["analysis"] == [
+        {"article_id": identifier, "status": "ineligible"}
+    ]
+    assert web.client.get(path, headers=headers).json()["analysis"] == []
+    with Storage(web.database) as store:
+        assert store.get_run("previous-run").status == previous_status
+
+
+def test_cron_persists_status_and_excludes_overlap(web, monkeypatch):
+    monkeypatch.setenv("CRON_SECRET", "fixture-cron-key")
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "abc1234")
+    web.settings.live_data = LiveDataSettings(access_token="fixture-provider")
+    entered, release = Event(), Event()
+    bar = price_rows()[-1]
+    source = article("LIVE:NEWS:status")
+
+    def sync(deps, *args, **kwargs):
+        assert deps.storage.add_observations([bar]) == 1
+        assert deps.storage.add_articles([source]) == 1
+        entered.set()
+        assert release.wait(5)
+        return {
+            "decision_time": CUTOFF.isoformat(),
+            "article_ids": [],
+            "network_requests": 3,
+            "observations_added": 1,
+            "articles_added": 1,
+            "errors": [],
+        }
+
+    monkeypatch.setattr(api_module, "sync_live", sync)
+    path = "/api/cron/live-refresh"
+    headers = {"Authorization": "Bearer fixture-cron-key"}
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        first = executor.submit(web.client.get, path, headers=headers)
+        try:
+            assert entered.wait(5)
+            status = web.client.get("/api/status").json()
+            assert status["latest_refresh"]["status"] == "syncing"
+            assert status["last_finished_at"] is None
+            assert web.client.get(path, headers=headers).json() == {"status": "already_running"}
+        finally:
+            release.set()
+        response = first.result(timeout=5)
+    with sqlite3.connect(web.database) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM pipeline_runs").fetchone()[0] == 1
+    payload = web.client.get("/api/status").json()
+    latest = payload["latest_refresh"]
+    assert latest["refresh_id"] == response.json()["refresh_id"]
+    assert latest["status"] == "finished_ok" and latest["code_version"] == "abc1234"
+    assert latest["counts"] == {
+        "requests": 3,
+        "bars_added": 1,
+        "articles_added": 1,
+        "conflicting_bars": 0,
+        "jobs_done": 0,
+        "jobs_failed": 0,
+        "jobs_deferred": 0,
+    }
+    assert latest["finished_at"] == payload["last_finished_at"]
+    assert payload["latest_bars"] == {LIVE: bar.timestamp.isoformat()}
+    assert payload["latest_article_first_seen_at"] == source.first_seen_at.isoformat()
 
 
 @pytest.mark.parametrize("origin", ["https://other.invalid", "null", "http://127.0.0.1:3001"])

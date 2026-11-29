@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 
 from market_events.api import create_app
 from market_events.config import Settings
-from market_events.investment_demo import CUTOFF
 from market_events.price_outlook import price_outlook
 from market_events.schemas import MarketObservation
+from market_events.storage import Storage
 
 COMPANY = "LIVE:TEST"
 BEGIN = datetime(2026, 1, 1, 10, tzinfo=timezone.utc)
@@ -72,26 +72,23 @@ def test_stale_and_insufficient_series_withhold_the_estimate():
     assert stale["trials"] == []
 
 
-def test_web_replay_bootstraps_a_fresh_demo_without_touching_local_data(tmp_path, monkeypatch):
+def test_live_outlook_reads_saved_prices_and_compares_with_flat_baseline(tmp_path):
     root = Path(__file__).resolve().parents[1]
-    demo_path = tmp_path / "demo.sqlite"
-    local_path = tmp_path / "local.sqlite"
-    monkeypatch.setenv("MARKET_EVENTS_DEMO_DATABASE", str(demo_path))
-    settings = Settings(root=root, database_path=local_path, mode="replay")
-    with TestClient(create_app(root, settings)) as client:
-        params = {"workspace": "demo", "universe": "demo"}
-        payload = {"as_of": CUTOFF.isoformat()}
-        assert client.get("/api/workspace", params=params).json()["articles"] == []
-        assert not demo_path.exists()
-        bootstrap = client.post("/api/investment-demo")
-        assert bootstrap.status_code == 200
-        assert client.post("/api/investment-demo").json() == bootstrap.json()
-        screen = client.post("/api/paper/screen", params=params, json=payload).json()
-        assert screen["shortlist"] == ["NSE:ASIANPAINT", "NSE:PIDILITIND"]
-        assert any(not row["passed"] for row in screen["rows"])
-        outlook = client.post("/api/price-outlook", params=params, json=payload)
-        assert outlook.status_code == 200
-        asian = next(row for row in outlook.json()["rows"] if row["company_id"] == "NSE:ASIANPAINT")
-        assert asian["model_mae"] < asian["flat_mae"]
-        assert asian["forecast_return"] > 0
-        assert not local_path.exists()
+    path = tmp_path / "fixture.sqlite"
+    identifier = "LIVE:NSE:ASIANPAINT"
+    rows = [
+        MarketObservation(
+            **{**row.model_dump(exclude={"observation_id"}), "instrument_id": identifier}
+        )
+        for row in series(41)
+    ]
+    with Storage(path) as store:
+        store.add_observations(rows)
+    before = path.read_bytes()
+    with TestClient(create_app(root, Settings(root=root, database_path=path))) as client:
+        outlook = client.post("/api/price-outlook", json={"as_of": rows[-1].timestamp.isoformat()})
+    assert outlook.status_code == 200, outlook.text
+    asian = next(row for row in outlook.json()["rows"] if row["company_id"] == identifier)
+    assert asian["model_mae"] < asian["flat_mae"]
+    assert asian["forecast_return"] > 0
+    assert path.read_bytes() == before

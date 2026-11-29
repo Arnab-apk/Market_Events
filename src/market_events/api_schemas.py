@@ -77,7 +77,7 @@ class AnalysisRequest(WebRequest):
     article_id: str = Field(min_length=1, max_length=300)
     decision_time: AwareTime
     policy: ExecutionPolicy = ExecutionPolicy.slm_delegate
-    mode: Literal["replay", "live"] = "replay"
+    mode: Literal["live"] = "live"
     repeat_run: bool = False
 
 

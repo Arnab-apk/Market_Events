@@ -23,9 +23,9 @@ Other free news tiers have constraints: [GNews](https://gnews.io/faq) currently 
 3. Add the token to the project's existing `.env`. If no `.env` exists, copy `.env.example` first. Preserve any existing model configuration.
 
 ```dotenv
-# Keep synthetic replay available; choose Live data explicitly in the dashboard.
-MARKET_EVENTS_UNIVERSE=demo
-MARKET_EVENTS_MODE=replay
+# Live defaults for the separate CLI/Streamlit workbench. The website always uses live.
+MARKET_EVENTS_UNIVERSE=live
+MARKET_EVENTS_MODE=live
 MARKET_EVENTS_DATABASE=data/market_events.sqlite
 
 # Paste your own read-only token locally, never into source control.
@@ -37,7 +37,7 @@ SARVAM_API_KEY=replace_with_your_sarvam_key
 
 The token loader prefers `UPSTOX_ANALYTICS_TOKEN`; `UPSTOX_ACCESS_TOKEN` is a lower-priority alias. Keep only the credential you intend to use. The existing model adapters also support an OpenAI-compatible endpoint through their own provider/base-URL/model/API-key settings.
 
-For hosted Sarvam analysis, set `SARVAM_API_KEY` and `MARKET_EVENTS_MODE=live` in Vercel. The key configures `sarvam-105b-conversations` for filtering and `sarvam-105b` for extraction and portfolio review. The app sends live analysis requests to the Sarvam Chat Completions API. [Sarvam Chat Completion API](https://docs.sarvam.ai/api/token-factory/chat-completions)
+For hosted Sarvam analysis, set `SARVAM_API_KEY` in Vercel. The key configures `sarvam-105b-conversations` for filtering and `sarvam-105b` for extraction and portfolio review. The app sends live analysis requests to the Sarvam Chat Completions API. [Sarvam Chat Completion API](https://docs.sarvam.ai/api/token-factory/chat-completions)
 
 **Restart Streamlit after editing `.env`.** The settings loader uses `load_dotenv(override=False)`, so already loaded process-environment values deliberately take precedence. Saving a replacement token to the file alone may not refresh the running process. Shell-provided environment values also take precedence over `.env`.
 
@@ -63,23 +63,44 @@ Opening a page, reading the universe metadata or changing filters does not trigg
 
 ### Run the live workspace on Vercel
 
-1. Enable **Vercel Authentication → All Deployments** on the project so the live workspace and its provider quota are available only to people with deployment access. [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication)
-2. In **Upstox Developer Apps → My Apps**, choose **App** to create an app. Enter an app name and register `https://final-yr-proj.vercel.app/api/portfolio/upstox` as the redirect URL. Keep the optional postback and webhook fields blank. Review Upstox's terms and finish the creation in Upstox. [Upstox Developer Apps](https://account.upstox.com/developer/apps)
-3. In the created app's details, copy the **API Key** and **API Secret** into Vercel's **Production** environment. Add the separate Analytics Token and Sarvam key there too. Mark the provider credentials as sensitive. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+Use the production Vercel project connected to Neon. Mark credentials as Sensitive, and
+leave them on the server. The FastAPI service requires a Postgres URL at startup.
 
-   | Variable | Value |
-   | --- | --- |
-   | `UPSTOX_CLIENT_ID` | Upstox app API Key |
-   | `UPSTOX_CLIENT_SECRET` | Upstox app API Secret |
-   | `UPSTOX_REDIRECT_URI` | `https://final-yr-proj.vercel.app/api/portfolio/upstox` |
-   | `UPSTOX_ANALYTICS_TOKEN` | Upstox Analytics Token for daily prices and news |
-   | `SARVAM_API_KEY` | Sarvam API subscription key |
-   | `MARKET_EVENTS_MODE` | `live` |
-   | `DATABASE_URL` | Connected Neon Postgres URL, server-only |
+| Production variable | Purpose |
+| --- | --- |
+| `UPSTOX_ANALYTICS_TOKEN` | Read-only daily prices and news. `UPSTOX_ACCESS_TOKEN` is the fallback alias. |
+| `SARVAM_API_KEY` | Live filter and extraction. |
+| `DATABASE_URL` | Neon Postgres URL. `MARKET_EVENTS_DATABASE_URL` is an optional override. |
+| `CRON_SECRET` | A separately generated random secret of at least 32 bytes for scheduled and server-side refreshes. |
 
-4. Redeploy the production build and open the registered domain while signed into Vercel. In **My data – real companies**, use **Settings → Connections** to sync and analyse a story. Use **Portfolio → Connect Upstox**, sign in on Upstox, and select **Preview Upstox holdings** promptly to exchange the one-time authorization code. The OAuth import saves confirmed holdings in the private workspace database. [Upstox OAuth authentication](https://upstox.com/developer/api-documentation/authentication/)
+The Vercel configuration schedules `GET /api/cron/live-refresh` daily at 11:00 UTC (16:30 IST).
+Vercel sends `Authorization: Bearer <CRON_SECRET>` and the API validates it before opening the
+ledger. Preview deployments do not run the schedule. On Hobby, invocation can occur within the
+scheduled hour. Use the [Vercel Cron Jobs dashboard](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
+to confirm registration and use the function logs or the status endpoint to verify the result.
 
-Connect a Neon Postgres resource to the Vercel project's **Production** environment before deploying. The integration supplies `DATABASE_URL`; `MARKET_EVENTS_DATABASE_URL` is an optional override. Private portfolios, imported evidence, analysis, model traces and outcomes survive deployments and instance changes. Hosted startup refuses to use temporary storage for the private workspace. The synthetic demo retains a disposable SQLite copy. Separate per-user accounts are not implemented: authorized Vercel project visitors share the private workspace. See [the storage runbook](../diagnostics/RUNBOOK.md).
+A refresh requests 14 days of equity, Nifty 50 and applicable MCX bars plus the first news page
+per configured equity. It analyses at most three recent articles, using the recorded sync
+completion time as the decision cutoff. Recent failed, partial or interrupted analyses can retry
+on later refreshes. Existing successful or abstained decisions remain immutable. Missing data
+and model failures remain visible in the refresh summary. Vercel receives only the protected
+refresh route directly. The hosted website exposes reads and the read-only screen and price outlook.
+Manual provider sync, imports and analysis remain available on a local loopback stack.
+
+After setting the production variables, deploy from the project's production branch. Verify an
+unauthenticated cron request returns `401`, then trigger the job with the configured bearer from a
+trusted server-side session. Open `/api/research/status` for the last finished refresh, latest
+per-instrument session timestamps and most recently collected article. A partial refresh retains
+successful inputs and surfaces failures. For a local check, compare the read-only workspace before
+and after a deliberate sync. Never copy secrets into URLs, screenshots or shared commands.
+
+**29 November 2026 verification.** A local FastAPI request using a configured Upstox token,
+one equity (Asian Paints), its benchmark and linked crude contract requested a 14-day window and
+news. The response was HTTP 200 with 28 observations and two articles added across eight provider
+requests and zero reported errors. A subsequent workspace request to the same isolated SQLite
+ledger returned HTTP 200 with all 28 observations and both articles. Asian Paints had nine bars,
+with the newest session dated 27 November 2026 and a close of INR 2,532.60. This check used real
+provider data, with temporary local storage. The production cron still requires a post-deploy check.
 
 ## 4. First real-data run
 
@@ -92,7 +113,7 @@ Connect a Neon Postgres resource to the Vercel project's **Production** environm
 7. To analyse articles, configure both model roles, select live model mode, and use the separate synced-news analysis action. The backend batch defaults to ten unique requested articles, with explicit skipped results beyond its configured limit.
 8. Inspect saved runs and export the source evidence, technical snapshot and model traces. Later outcome evaluation remains separate.
 
-The user-facing labels may be more descriptive than the internal function names below. All fetching and model actions require explicit submission.
+In the local workbench, sync and analysis are explicit actions. The hosted schedule performs both automatically.
 
 ## 5. Indicators and required daily history
 
@@ -156,7 +177,7 @@ intended: the rule did not exist then. Synthetic demo rules (`configs/exposure_r
 
 ## 7. Availability, refreshes and reproducibility
 
-Upstox daily candle timestamps identify the start of the candle. The adapter converts completed NSE daily sessions to their 15:30 `Asia/Kolkata` close. It conservatively skips the current local day and any future/incomplete date.
+Upstox daily candle timestamps identify the start of the candle. The adapter labels NSE sessions at their 15:30 `Asia/Kolkata` close. Web and scheduled refreshes also request the provider's current daily NSE equity and benchmark candles after 16:00 IST. MCX uses preceding dates and its configured settlement label. A later conflicting candle is counted and retained for inspection as a conflict, with the first saved bar preserved.
 
 Historical bars downloaded now become available to this collected dataset at their actual first fetch. News `first_seen_at` likewise reflects collection, not an invented historical observation time. Consequently, a cutoff before the first download cannot consume that newly downloaded history even if its session dates are older. Use a cutoff at/after the completed sync to inspect current history; do not backdate availability to make a historical experiment pass.
 

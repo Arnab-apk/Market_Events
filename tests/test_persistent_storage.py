@@ -9,7 +9,7 @@ import pytest
 from pydantic import SecretStr
 
 from market_events.config import Settings
-from market_events.storage import PortfolioConflict, Storage
+from market_events.storage import PortfolioConflict, Storage, read_pipeline_status
 from market_events.web_workspace import view_workspace
 from test_storage import observation, run, source
 
@@ -103,6 +103,24 @@ def test_atomic_rollback_and_concurrent_claims(ledger):
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         assert sum(executor.map(claim, range(4))) == 1
+
+
+def test_refresh_status_persists_across_connections(ledger):
+    open_store, path, url = ledger
+    counts = {"requests": 6, "bars_added": 3}
+    errors = [{"stage": "prices", "message": "Provider request timed out"}]
+    with open_store() as store:
+        store.start_pipeline_run("fixture-refresh", "manual", "abc1234")
+        store.update_pipeline_run(
+            "fixture-refresh", "finished_partial", counts=counts, errors=errors, finished=True
+        )
+    with view_workspace(path, url.get_secret_value()) as view:
+        status = read_pipeline_status(view.connection)
+        result = status["latest_refresh"]
+        assert result["status"] == "finished_partial"
+        assert result["trigger"] == "manual" and result["counts"] == counts
+        assert result["errors"] == errors and result["code_version"] == "abc1234"
+        assert status["last_finished_at"] == result["finished_at"]
 
 
 def test_database_credentials_excluded_from_saved_config():

@@ -12,7 +12,7 @@ import psycopg
 from psycopg import sql
 
 SCHEMA_NAME = "market_events"
-TABLES = r"\b(articles|market_observations|events|event_sources|analysis_runs|model_calls|assessments|outcomes|analysis_requests|portfolios)\b"
+TABLES = r"\b(articles|market_observations|events|event_sources|analysis_runs|model_calls|assessments|outcomes|analysis_requests|portfolios|pipeline_runs)\b"
 
 
 @contextmanager
@@ -65,9 +65,17 @@ class PostgresConnection:
         self.raw.close()
 
 
+@contextmanager
+def live_refresh_lock(url: str):
+    """Exclude overlapping scheduled runs while writes commit on a separate connection."""
+    with _database_errors(), psycopg.connect(url, connect_timeout=10) as connection:
+        row = connection.execute("SELECT pg_try_advisory_xact_lock(481773025)").fetchone()
+        yield bool(row[0])
+
+
 def initialize_postgres(url: str):
     """Idempotently create schema under a transaction-scoped migration lock."""
-    from .storage import PORTFOLIO_SCHEMA, SCHEMA_V1
+    from .storage import PIPELINE_RUN_SCHEMA, PORTFOLIO_SCHEMA, SCHEMA_V1
 
     with _database_errors(), psycopg.connect(url, connect_timeout=15) as connection:
         connection.execute("SELECT pg_advisory_xact_lock(481773024)")
@@ -108,3 +116,4 @@ def initialize_postgres(url: str):
                 )
             connection.execute("INSERT INTO ledger_schema VALUES (1)")
         connection.execute(PORTFOLIO_SCHEMA)
+        connection.execute(PIPELINE_RUN_SCHEMA)

@@ -8,9 +8,9 @@ https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/
 https://upstox.com/developer/api-documentation/get-news/
 https://upstox.com/developer/api-documentation/rate-limiting/
 
-Daily timestamps describe candle starts. We label preceding session dates at
-15:30 IST and conservatively exclude the entire current local date. This is a
-regular NSE session convention, not a special-session calendar. Availability is
+Daily timestamps describe candle starts. We label NSE daily bars at the regular
+15:30 IST close. An opt-in refresh can use the current NSE session after a delay.
+MCX keeps using prior dates and its configured close. Availability is
 the actual download time, never the historical session date. New downloads
 cannot support a historical decision made before their first availability.
 News stores only the provider's headline and summary, without crawling links.
@@ -136,17 +136,27 @@ class _FetchError(ValueError):
 
 
 class _Reader:
-    def __init__(self, settings, report):
+    def __init__(self, settings, report, deadline=None):
         self.settings = settings
         self.report = report
+        self.deadline = deadline
         self.last_request = None
         self.stopped = False
+
+    def _timeout(self):
+        timeout = self.settings.timeout_seconds
+        if self.deadline is not None:
+            timeout = min(timeout, self.deadline - time.monotonic())
+        if timeout <= 0:
+            raise _FetchError("Live sync time budget exhausted")
+        return timeout
 
     def get(self, url, *, params=None, authenticated=True):
         if self.stopped:
             raise _FetchError("Requests stopped after provider authentication/rate-limit failure")
         if self.report["network_requests"] >= self.settings.max_requests:
             raise _FetchError("Live sync request budget exhausted")
+        self._timeout()
         if self.last_request is not None:
             delay = self.settings.min_request_interval_seconds - (
                 time.monotonic() - self.last_request
@@ -156,6 +166,7 @@ class _Reader:
         headers = {"Accept": "application/json"}
         if authenticated:
             headers["Authorization"] = "Bearer " + self.settings.access_token.get_secret_value()
+        timeout = self._timeout()
         self.last_request = time.monotonic()
         self.report["network_requests"] += 1
         size_limit = (
@@ -168,7 +179,7 @@ class _Reader:
                 url,
                 params=params,
                 headers=headers,
-                timeout=self.settings.timeout_seconds,
+                timeout=timeout,
                 allow_redirects=False,
                 stream=True,
             ) as response:
@@ -180,6 +191,7 @@ class _Reader:
                     )
                 content = bytearray()
                 for block in response.iter_content(chunk_size=65536):
+                    self._timeout()
                     content.extend(block)
                     if len(content) > size_limit:
                         raise _FetchError("Provider response exceeds download size limit")
@@ -389,6 +401,9 @@ def sync_live(
     include_news=True,
     now=None,
     include_commodities=True,
+    *,
+    include_current_session=False,
+    deadline=None,
 ) -> dict:
     """Explicitly fetch selected equities, their benchmark and optional 7-day news.
 
@@ -417,7 +432,12 @@ def sync_live(
         "errors": [],
         "warnings": [
             "Historical downloads are available only from their first fetch; never backdate decision evidence.",
-            "Daily bars use 15:30 IST regular-session labels; current local date is excluded conservatively.",
+            "NSE daily bars use 15:30 IST regular-session labels; "
+            + (
+                "today is requested after 16:00 IST."
+                if include_current_session
+                else "today is excluded."
+            ),
         ],
         "data_source": "imported_historical_data",
         "network_requests": 0,
@@ -467,7 +487,7 @@ def sync_live(
             "Configure UPSTOX_ANALYTICS_TOKEN or UPSTOX_ACCESS_TOKEN before sync",
         )
         return report
-    reader = _Reader(settings, report)
+    reader = _Reader(settings, report, deadline)
     try:
         master = reader.get(MASTER_URL, authenticated=False)
         if not isinstance(master, list):
@@ -504,7 +524,8 @@ def sync_live(
     store = dependencies.storage
     observations = {item.observation_id: item for item in store.list_observations()}
     articles = {item.article_id: item for item in store.list_articles()}
-    today = fetched_at.astimezone(IST).date()
+    local_time = fetched_at.astimezone(IST)
+    today = local_time.date()
     commodities = (
         _linked_commodities(dependencies.settings, universe, selected)
         if include_commodities
@@ -545,16 +566,25 @@ def sync_live(
     start, end = today - timedelta(days=lookback_days), today - timedelta(days=1)
     for identifier, instrument in resolved.items():
         key = quote(instrument["provider_instrument_key"], safe="")
-        try:
-            data = _data(reader.get(f"{API_URL}/v3/historical-candle/{key}/days/1/{end}/{start}"))
-            received = clock()
-            candles = data.get("candles")
-            if not isinstance(candles, list):
-                raise _FetchError("Provider candle response must contain a candles list")
-        except _FetchError as exc:
-            error(identifier, "prices", str(exc))
-            continue
-        for candle in candles:
+        urls = [(f"{API_URL}/v3/historical-candle/{key}/days/1/{end}/{start}", start, end)]
+        if (
+            include_current_session
+            and instrument.get("exchange") == "NSE"
+            and local_time.time() >= day_time(16)
+        ):
+            urls.append((f"{API_URL}/v3/historical-candle/intraday/{key}/days/1", today, today))
+        candles = []
+        for url, first, last in urls:
+            try:
+                data = _data(reader.get(url))
+                received = clock()
+                rows = data.get("candles")
+                if not isinstance(rows, list):
+                    raise _FetchError("Provider candle response must contain a candles list")
+                candles.extend((row, first, last, received) for row in rows)
+            except _FetchError as exc:
+                error(identifier, "prices", str(exc))
+        for candle, first, last, received in candles:
             try:
                 if (
                     not isinstance(candle, list)
@@ -567,12 +597,14 @@ def sync_live(
                     .astimezone(IST)
                     .date()
                 )
-                if session >= today or session < start:
+                if not first <= session <= last:
                     continue
                 hour, minute = (
                     int(part) for part in instrument.get("session_close_ist", "15:30").split(":")
                 )
                 close_time = datetime.combine(session, day_time(hour, minute), IST)
+                if close_time > received:
+                    continue
                 observation = MarketObservation(
                     instrument_id=identifier,
                     market_family=instrument["market_family"],

@@ -20,7 +20,11 @@
       }
     }
   },
+  "crons": [
+    { "path": "/api/cron/live-refresh", "schedule": "0 11 * * *" }
+  ],
   "rewrites": [
+    { "source": "/api/cron/live-refresh", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }
   ]
 }
