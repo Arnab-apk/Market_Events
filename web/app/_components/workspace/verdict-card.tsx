@@ -41,7 +41,7 @@ function breakdownRows(run: Run, data: Workspace) {
 }
 
 function ModelCalls({ run }: { run: Run }) {
-  return <div className="table-scroll"><table><thead><tr><th scope="col"><Term name="Filter / Extraction">Task</Term></th><th scope="col">Model</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col"><Term name="Input / output tokens" /></th><th scope="col">Latency</th></tr></thead><tbody>{run.calls.map((call, index) => <tr key={index}><td>{human(call.task)}</td><td>{call.model}</td><td>{call.mode}</td><td><Status value={call.status} /></td><td>{call.input_tokens == null && call.output_tokens == null ? <span className="muted">{call.mode === "replay" ? "Not recorded (replay)" : "Not reported"}</span> : `${format(call.input_tokens, 0)} / ${format(call.output_tokens, 0)}`}</td><td className="numeric">{format(call.latency_ms, 0)} ms</td></tr>)}</tbody></table></div>;
+  return <div className="table-scroll"><table><thead><tr><th scope="col"><Term name="Filter / Extraction">Task</Term></th><th scope="col">Model</th><th scope="col">Mode</th><th scope="col">Status</th><th scope="col"><Term name="Input / output tokens" /></th><th scope="col">Latency</th></tr></thead><tbody>{run.calls.map((call, index) => <tr key={index}><td>{human(call.task)}</td><td>{call.model}</td><td>{call.mode}</td><td><Status value={call.status} /></td><td>{call.input_tokens == null && call.output_tokens == null ? <span className="muted">Not reported</span> : `${format(call.input_tokens, 0)} / ${format(call.output_tokens, 0)}`}</td><td className="numeric">{format(call.latency_ms, 0)} ms</td></tr>)}</tbody></table></div>;
 }
 
 export function VerdictCard({ run, data, article, trio = [], fresh = false, href, onCutoff, auditOpen = false, inResults = false, snapshot, children }: {
@@ -59,15 +59,15 @@ export function VerdictCard({ run, data, article, trio = [], fresh = false, href
   const verdict = verdictOf(run);
   const notes = reasons.map((text, index) => assessment?.conflicts.length && index === 0 ? <><Term name="Conflict" />: {text}</> : text);
   return <section className="card flow verdict-card" aria-labelledby={`verdict-${run.run_id}`}>
-    <div className="card-head"><h2 id={`verdict-${run.run_id}`}>Verdict</h2><span className="muted small">{fresh ? "New run" : "Saved run"} · <Time value={run.decision_time} /> · {policyLabel(run.policy)}{run.mode === "replay" ? " · recorded replay" : " · live models"}</span></div>
+    <div className="card-head"><h2 id={`verdict-${run.run_id}`}>Verdict</h2><span className="muted small">{fresh ? "New run" : "Saved run"} · <Time value={run.decision_time} /> · {policyLabel(run.policy)} · live models</span></div>
     {stateCopy && <div className="state-card"><strong>{stateCopy.title}</strong><p>{run.status === "ineligible" && article ? <>It was first seen at <Time value={article.first_seen_at} />, after your decision time (<Time value={run.decision_time} />).</> : assessment ? stateCopy.text : reasons[0] ?? run.plain_summary ?? stateCopy.text}</p>
       {run.status === "ineligible" && article && onCutoff && <div className="actions"><button type="button" className="button secondary" onClick={() => onCutoff(article.first_seen_at)}>Set decision time to first-seen time</button></div>}
       {run.status !== "completed" && <p className="muted small"><Term name="Run status">Status</Term>: <Status value={run.status} /></p>}</div>}
     {assessment && <>
       <div className="stat-grid">
         <StatTile label={<Term name="Evidence label">Evidence</Term>} value={<VerdictPill verdict={verdict} size="lg" />} />
-        <StatTile label={<><Term name="Signed evidence score" /> (−1 to +1)</>} value={<ScoreValue value={assessment.evidence_score} verdict={verdict} />} detail={<Term name="Threshold ±0.15" />} />
-        <StatTile label={<Term name="Evidence coverage">Data coverage</Term>} value={wholePercent(assessment.coverage)} detail={<Term name="Minimum 60%" />} />
+        <StatTile label={<><Term name="Signed evidence score" /> (−1 to +1)</>} value={<ScoreValue value={assessment.evidence_score} verdict={verdict} />} detail={assessment.inputs.rules?.threshold == null ? undefined : `Threshold ±${format(assessment.inputs.rules.threshold)}`} />
+        <StatTile label={<Term name="Evidence coverage">Data coverage</Term>} value={wholePercent(assessment.coverage)} detail={assessment.inputs.rules?.minimum_coverage == null ? undefined : `Minimum ${wholePercent(assessment.inputs.rules.minimum_coverage)}`} />
       </div>
       {run.plain_summary && <p className="verdict">{run.plain_summary}</p>}
       {rows.length > 0 ? <ScoreBreakdown rows={rows} formula={run.score_formula && <code className="score-formula">{run.score_formula}</code>} notes={notes} />
@@ -101,5 +101,5 @@ function PolicyTrio({ runs }: { runs: Run[] }) {
     <p className="muted small"><Term name="Filter / Extraction">Filter</Term> {run.calls.find(call => call.task === "filter")?.model || "—"} → extraction {run.calls.find(call => call.task === "extraction")?.model || "—"}</p>
     <dl><div><dt>Evidence</dt><dd><VerdictPill verdict={verdictOf(run)} /></dd></div><div><dt>Score</dt><dd>{signedScore(run.assessment?.evidence_score)}</dd></div><div><dt>Coverage</dt><dd>{wholePercent(run.assessment?.coverage)}</dd></div><div><dt>Status</dt><dd><Status value={run.status} /></dd></div></dl>
   </article>)}</div>
-    <p className="muted small">Replay returns the recorded answer for each call, so matching verdicts show the pipeline is consistent. They are not evidence of model quality.</p></>;
+    <p className="muted small">The methods share the same evidence rules. Agreement describes these saved runs.</p></>;
 }

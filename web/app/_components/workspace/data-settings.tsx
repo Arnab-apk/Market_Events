@@ -34,7 +34,7 @@ export function ImportsPanel({ api, data, refresh, href }: PanelProps) {
   return <>
     <section className="card flow">
       <div className="card-head"><h2>Import evidence</h2><span className="muted small">{data.articles.length} articles · {format(data.observations_count, 0)} price rows saved</span></div>
-      <p className="muted">Into: <strong>{data.workspace === "demo" ? "Demo data (offline)" : data.universe === "live" ? <>My data – real companies (<Term name="LIVE: identifiers" />)</> : "My data – demo companies"}</strong>. Each record keeps when it was published and first seen; saved records are never overwritten.</p>
+      <p className="muted">Import dated evidence for NSE companies. Each record keeps when it was published and first seen; saved records are never overwritten.</p>
       <div className="segmented" role="group" aria-label="What to import">{["articles", "prices"].map(value => <button key={value} type="button" disabled={action.busy} aria-pressed={kind === value} onClick={() => { setKind(value); setContent(""); setResult(null); }}>{value === "articles" ? "Articles (JSONL)" : "Market prices (CSV)"}</button>)}</div>
       <form className="stack" inert={action.busy} aria-busy={action.busy} onSubmit={event => { event.preventDefault(); void importContent(content); }}>
         <label className="field"><span>Choose {kind === "articles" ? <Term name="JSONL" /> : <Term name="OHLCV CSV" />} file</span><input type="file" accept={kind === "articles" ? ".jsonl,.json,.txt" : ".csv"} onChange={event => { const file = event.target.files?.[0]; if (file) { void file.text().then(text => { setContent(text); setResult(null); }); } }} /><small>Maximum 8 million characters. Files stay on your device until you import.</small></label>
@@ -42,7 +42,7 @@ export function ImportsPanel({ api, data, refresh, href }: PanelProps) {
         <div className="actions"><Submit busy={action.busy}>Validate and import</Submit><p className="muted small">Good rows are kept even when others fail; every rejected row is listed with its reason.</p></div>
       </form>
       {kind === "articles" && <details className="fold" open={!data.articles.length}><summary>Add one article by hand</summary><form className="stack" inert={action.busy} aria-busy={action.busy} onSubmit={event => { event.preventDefault(); void importContent(JSON.stringify(article)); }}>
-        <div className="form-grid">{(["article_id", "source_url", "published_at", "first_seen_at"] as const).map(field => <label className="field" key={field}>{human(field)}<input required value={article[field]} onChange={event => setArticle({ ...article, [field]: event.target.value })} placeholder={field.includes("_at") ? "2020-12-30T10:00:00Z" : field === "article_id" && data.universe === "live" ? "LIVE:LOCAL:unique-id" : undefined} /></label>)}</div>
+        <div className="form-grid">{(["article_id", "source_url", "published_at", "first_seen_at"] as const).map(field => <label className="field" key={field}>{human(field)}<input required value={article[field]} onChange={event => setArticle({ ...article, [field]: event.target.value })} placeholder={field.includes("_at") ? "2020-12-30T10:00:00Z" : field === "article_id" ? "LIVE:LOCAL:unique-id" : undefined} /></label>)}</div>
         <label className="field">Original article text<textarea required rows={5} value={article.text} onChange={event => setArticle({ ...article, text: event.target.value })} /></label>
         <div className="actions"><Submit busy={action.busy}>Save manual article</Submit></div>
       </form></details>}
@@ -70,10 +70,9 @@ export function ConnectionsPanel({ api, data, refresh, href }: PanelProps) {
   const [report, setReport] = useState<SyncReport | null>(null);
   const [batch, setBatch] = useState<{ article_id: string; run_id: string | null; status: string; error: string | null }[] | null>(null);
   const action = useAction();
-  const canSync = data.workspace === "local" && data.universe === "live" && data.readiness.some(row => row.capability === "market_history" && row.ready);
+  const canSync = data.readiness.some(row => row.capability === "market_history" && row.ready);
   const tokenMissing = data.readiness.some(row => row.capability === "market_history" && !row.configured);
   const totalBars = data.companies.reduce((sum, row) => sum + row.bars, 0);
-  const blocker = data.workspace === "demo" ? null : data.universe !== "live" ? "Switch to real-company data to refresh provider evidence." : tokenMissing ? "token" : null;
   const latestCandle = data.companies.reduce((latest, company) => company.end && company.end > latest ? company.end : latest, "");
   async function sync() {
     if (!canSync || !recentIds.length || action.busy) return;
@@ -83,14 +82,13 @@ export function ConnectionsPanel({ api, data, refresh, href }: PanelProps) {
   return <>
     <section className="card flow">
       <div className="card-head"><h2>Connections</h2><span className="api-state"><i aria-hidden="true" />API connected</span></div>
-      {data.workspace === "demo" && <div className="state-card"><strong>You don’t need this page for the demo.</strong><p>It’s only for connecting your own data provider and models. The demo runs offline.</p><div className="actions"><Link className="button secondary" href={href("invest")}>Back to Investment Desk</Link></div></div>}
       <ul className="readiness">{data.readiness.map(row => <li key={row.capability}><div><strong>{row.name}</strong><p className="muted small">{row.reason}</p></div>{row.capability === "technicals" && !totalBars ? <span className="pill neutral">No data yet</span> : <span className={`pill ${row.configured ? "green" : "neutral"}`}>{row.configured ? "Configured" : "Setup needed"}</span>}</li>)}</ul>
       <p className="muted small"><Term name="Configured / Setup needed">Configured</Term> means a setting is present on the server; it does not prove the service works. Keys stay in the server environment and are never shown or entered here.</p>
     </section>
     <section className="card flow">
       <div className="card-head"><h2>Refresh recent prices and news</h2></div>
       <p className="muted">Fetch completed daily candles and recent company news from Upstox. {latestCandle ? `Latest saved candle across companies: ${latestCandle}.` : "No daily candles saved yet."}</p>
-      {blocker === "token" ? <div className="state-card"><strong>Upstox token not set.</strong><p>Add <code>UPSTOX_ANALYTICS_TOKEN</code> to the server’s <code>.env</code>, restart the API, then refresh.</p><div className="actions"><button type="button" className="button secondary" onClick={() => { void action.execute(refresh); }}><RefreshCw size={14} aria-hidden="true" />Refresh workspace</button></div></div> : blocker ? <div className="alert warning">{blocker}</div> : null}
+      {tokenMissing ? <div className="state-card"><strong>Upstox token not set.</strong><p>Add <code>UPSTOX_ANALYTICS_TOKEN</code> to the server’s <code>.env</code>, restart the API, then refresh.</p><div className="actions"><button type="button" className="button secondary" onClick={() => { void action.execute(refresh); }}><RefreshCw size={14} aria-hidden="true" />Refresh workspace</button></div></div> : null}
       <form className="stack" inert={action.busy} aria-busy={action.busy} onSubmit={event => { event.preventDefault(); void sync(); }}>
         <fieldset className="plain"><legend className="field-legend">Companies to refresh</legend><div className="check-grid">{data.companies.map(company => <label key={company.instrument_id} className="check-label"><input type="checkbox" checked={recentIds.includes(company.instrument_id)} onChange={event => setRecentIds(event.target.checked ? [...recentIds, company.instrument_id] : recentIds.filter(id => id !== company.instrument_id))} />{company.name}</label>)}</div></fieldset>
         <label className="field">Recent-history lookback (calendar days)<input type="number" required min={1} max={3650} value={days} onChange={event => setDays(Number(event.target.value))} /></label>
@@ -103,12 +101,15 @@ export function ConnectionsPanel({ api, data, refresh, href }: PanelProps) {
     </section>
     {report && <section className="card flow" aria-live="polite"><div className="card-head"><h2>Provider report</h2><button type="button" className="button secondary" onClick={() => downloadJson(report, "provider-report.json")}><ArrowDownToLine size={15} aria-hidden="true" />Download report</button></div>
       <div className="stat-grid"><StatTile label="Added price rows" value={format(report.observations_added, 0)} /><StatTile label="Added articles" value={format(report.articles_added, 0)} /><StatTile label="Network requests" value={format(report.network_requests, 0)} /></div>
-      <p className="muted">Finished <Time value={report.decision_time} />.{!report.errors.length && !report.observations_added && !report.articles_added ? " No new rows were added. Check the saved coverage before refreshing again." : ""}</p>
+      <p className="muted">Refresh cutoff <Time value={report.decision_time} />.{!report.errors.length && !report.observations_added && !report.articles_added ? " No new rows were added. Check the saved coverage before refreshing again." : ""}</p>
       {report.errors.length > 0 && <div className="alert warning">
         <p>{report.errors.length} provider or validation errors. The counts above show what was saved.</p>
         {report.errors.some(error => /HTTP (401|403)\b/.test(String(error.message))) && <p>Upstox rejected the credentials or access. Check the token and its permissions, restart the API after updating it, then try again.</p>}
         {report.errors.some(error => /HTTP 429\b/.test(String(error.message))) && <p>Upstox rate-limited the request. Wait before retrying and select fewer companies.</p>}
-        <p>Open the coverage report below for the affected instruments and request details.</p>
+        <ul className="error-list">{report.errors.slice(0, 10).map((error, index) => <li key={index}>
+          {String(error.instrument_id ?? error.provider ?? error.stage ?? "Provider")} · {String(error.message ?? error.error ?? error.detail ?? "Request failed")}
+        </li>)}</ul>
+        {report.errors.length > 10 && <p>Open the coverage report for every provider error.</p>}
       </div>}
       <JsonView value={report} title="Inspect actual coverage, limits, warnings and errors (JSON)" />
       {report.article_ids[0] && <div className="actions"><Link className="button secondary" href={href("analyse", { article: report.article_ids[0] })}>Open imported news</Link></div>}

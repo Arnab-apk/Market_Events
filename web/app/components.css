@@ -91,7 +91,6 @@ details.fold.card { padding: 0; }
 .story-card h2 { font-size: 17px; }
 .source-text { margin: 0; padding: 12px 14px; border-radius: var(--radius-control); background: var(--mode-raised); color: var(--mode-text); line-height: 1.6; overflow-wrap: anywhere; }
 .source-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--mode-muted); font-size: 13px; }
-.synthetic-tag { padding: 0 8px; border-radius: var(--radius-pill); background: var(--mode-warning-bg); color: var(--mode-warning); font-weight: 600; }
 .analyse-form { display: flex; flex-direction: column; gap: var(--space-3); }
 .analyse-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
 .analyse-controls .field small { min-height: 20px; }

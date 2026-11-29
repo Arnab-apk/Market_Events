@@ -1,29 +1,14 @@
-.workspace { display: grid; gap: 28px; min-width: 0; }
-.controls {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px 20px;
-  padding: 14px 18px;
-  border: 1px solid var(--mode-border);
-  background: var(--mode-panel);
-}
-.screenForm, .dataLinks { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
-.screenForm label { display: grid; gap: 5px; }
-.screenForm label span { display: flex; align-items: center; gap: 7px; color: var(--mode-muted); font-size: .79rem; font-weight: 650; }
-.screenForm input { max-width: 100%; }
-.screenForm .newsOption { display: flex; align-items: center; gap: 6px; align-self: center; }
-.newsOption input { width: 1rem; height: 1rem; min-height: 0; accent-color: var(--mode-primary); }
-.dataLinks { align-items: center; gap: 14px; }
-.dataLinks a { font-size: .85rem; }
-.error { flex-basis: 100%; color: var(--mode-danger); }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0; }
+.workspace > :first-child { margin-bottom: -24px; }
+.dataNotice { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; padding: 12px 15px; border: 1px solid var(--mode-border); border-radius: 10px; background: var(--mode-panel); }
+.inspectorCard:global(.spotlight-card) { --spotlight-card-surface: var(--mode-panel) !important; max-width: 100%; min-width: 0; border-radius: 14px; padding: 0; }
 .outlook { border: 1px solid var(--mode-border); background: var(--mode-panel); min-width: 0; }
 .outlookHeading { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: flex-start; padding: 20px; }
 .outlookHeading h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); }
 .outlookHeading p, .note, .trials p { margin-top: 5px; color: var(--mode-muted); font-size: .86rem; }
-.version { font: .75rem var(--mono); color: var(--mode-muted); padding: 6px 8px; background: var(--mode-raised); }
+.version { font: .75rem var(--font); color: var(--mode-muted); padding: 6px 8px; background: var(--mode-raised); }
 .outlookNotice { padding: 0 20px 20px; color: var(--mode-muted); }
+.outlookNotice button { margin-top: 8px; }
 .overlap { margin: 0 20px 16px; padding: 10px 13px; border-left: 3px solid var(--mode-primary); background: var(--mode-accent-bg); }
 .overlap p { margin-top: 3px; color: var(--mode-muted); font-size: .83rem; }
 .outlookTable { overflow-x: auto; }
@@ -33,11 +18,11 @@
 .outlookTable tbody th { padding-left: 20px; }
 .outlookTable tbody small { display: block; color: var(--mode-muted); font-weight: 400; }
 .outlookTable [data-selected="true"] { background: var(--mode-accent-bg); }
-.number { white-space: nowrap; font-family: var(--mono); }
+.number { white-space: nowrap; font-family: var(--font); }
 .number svg { vertical-align: middle; margin-right: 5px; }
 .trials { border-top: 1px solid var(--mode-border); padding: 12px 20px; }
 .trials summary { cursor: pointer; font-weight: 650; }
-.history { display: grid; margin-top: 12px; font: .78rem var(--mono); }
+.history { display: grid; margin-top: 12px; font: .78rem var(--font); }
 .history [role="row"] { display: grid; gap: 9px; grid-template-columns: minmax(4.5rem, .5fr) 1fr 1fr; border-bottom: 1px solid var(--mode-border); }
 .history [role="cell"], .trialHead span { position: relative; isolation: isolate; padding: 5px; }
 .history i { position: absolute; inset: 1px auto 1px 0; z-index: -1; }
@@ -47,6 +32,6 @@
 .note { padding: 9px 20px 15px; }
 @media (max-width: 520px) {
   .workspace { gap: 18px; }
-  .controls { padding: 11px; }
+  .workspace > :first-child { margin-bottom: -18px; }
   .outlookHeading { padding: 14px; }
 }

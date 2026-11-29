@@ -5,7 +5,7 @@ import { Activity, ArrowUpRight, Check, ChevronRight, CircleMinus, FileText, Lis
 import { useState } from "react";
 import type { AgentStage, InvestmentCandidate, InvestmentDesk } from "../../_lib/investment-desk";
 import type { Href } from "../research-app";
-import { format, human, isSyntheticSource, policyLabel, sourceBody, sourceTitle, type Api, type Run } from "../types";
+import { format, human, policyLabel, sourceBody, type Api, type Run } from "../types";
 import { Time } from "../ui";
 import { ModelStatistics } from "./model-statistics";
 import { FadeContent } from "../motion/fade-content";
@@ -54,7 +54,6 @@ function AgentRun({ stages }: { stages: AgentStage[] }) {
 function CandidateTrace({ desk, candidate, api }: { desk: InvestmentDesk; candidate: InvestmentCandidate; api: Api }) {
   const [stage, setStage] = useState<Stage>("execution");
   const { run, article, checks } = candidate;
-  const syntheticArticle = article && (desk.synthetic || sourceTitle(article.text).synthetic || isSyntheticSource(article.source_url));
   const passed = checks.filter(check => check.passed).length;
   const counts: Record<Stage, string> = {
     source: article ? "Article recorded" : "Article unavailable",
@@ -75,9 +74,9 @@ function CandidateTrace({ desk, candidate, api }: { desk: InvestmentDesk; candid
       {stage === "source" && <>
         <h3>Source article</h3>
         {article ? <>
-          <p className={styles.meta}>{syntheticArticle ? "Synthetic article" : desk.provenance} · First seen <Time value={article.first_seen_at} /></p>
+          <p className={styles.meta}>{desk.provenance} · First seen <Time value={article.first_seen_at} /></p>
           <blockquote className={styles.source}>{sourceBody(article.text)}</blockquote>
-          {!syntheticArticle && /^https?:\/\//i.test(article.source_url) && <a className={styles.link}
+          {/^https?:\/\//i.test(article.source_url) && <a className={styles.link}
             href={article.source_url} target="_blank" rel="noreferrer">Open source article <ArrowUpRight size={14} aria-hidden="true" /></a>}
           {!!run?.extraction?.source_spans.length && <details><summary>Quoted passages ({run.extraction.source_spans.length})</summary>
             <ul>{run.extraction.source_spans.map((span, i) => <li key={i}>{span}</li>)}</ul>

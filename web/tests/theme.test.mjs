@@ -162,12 +162,17 @@ for (const mode of ['light', 'dark']) test(`${mode} theme meets text, chart and 
     ['--mode-text', '--mode-panel', 4.5], ['--mode-muted', '--mode-panel', 4.5],
     ['--mode-soft', '--mode-raised', 4.5], ['--mode-primary-ink', '--mode-primary', 4.5],
     ['--mode-success', '--mode-success-bg', 4.5], ['--mode-warning', '--mode-warning-bg', 4.5],
-    ['--mode-danger', '--mode-danger-bg', 4.5], ['--mode-link', '--mode-panel', 3],
+    ['--mode-danger', '--mode-danger-bg', 4.5], ['--mode-link', '--mode-panel', 4.5],
     ['--mode-chart-gold', '--mode-panel', 3], ['--mode-chart-green', '--mode-panel', 3],
     ['--mode-accent-text', '--mode-accent-bg', 4.5], ['--mode-neutral', '--mode-neutral-bg', 4.5],
     ['--mode-muted', '--mode-raised', 4.5], ['--mode-text', '--mode-bg', 4.5],
     ['--mode-success', '--mode-panel', 4.5], ['--mode-danger', '--mode-panel', 4.5], ['--mode-warning', '--mode-panel', 4.5],
     ['--mode-link', '--mode-raised', 4.5], ['--mode-chart-red', '--mode-panel', 3],
+    ['--mode-focus', '--mode-panel', 3], ['--mode-focus', '--mode-bg', 3],
+    ['--desk-on-ink', '--desk-ink', 4.5], ['--desk-on-ink', '--desk-panel', 4.5],
+    ['--desk-muted-on-ink', '--desk-ink', 4.5], ['--desk-muted-on-ink', '--desk-panel', 4.5],
+    ['--desk-gold', '--desk-ink', 4.5], ['--desk-gold', '--desk-panel', 4.5],
+    ['--desk-up-on-ink', '--desk-panel', 4.5], ['--desk-down-on-ink', '--desk-panel', 4.5],
   ];
   for (const [foreground, background, minimum] of pairs) {
     const x = luminance(tokens[foreground]), y = luminance(tokens[background]);

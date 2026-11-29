@@ -1,7 +1,4 @@
-/* Layout: the app shell from research-app.tsx: skip link, top bar (logo, 4 tabs, workspace select,
-   ⚙ Settings), the demo banner line, the API-down notice, content width, page titles, the Lab banner,
-   the Settings two-column layout and the footer. Phones (≤ 720 px): tabs wrap, columns stack.
-   Import order (layout.tsx): tokens → base → layout → components → overview → presentation. */
+/* Shell, navigation, layouts and workspace state messages. */
 
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; background: var(--mode-bg); }
 .skip-link {
@@ -14,25 +11,17 @@
 
 /* ---- top bar ---- */
 .topbar { border-bottom: 1px solid var(--mode-border); background: var(--mode-shell); }
-.topbar-inner, .demo-ribbon p, .api-alert, .content, .site-footer p {
+.topbar-inner, .api-alert, .content, .site-footer p {
   width: 100%;
   max-width: var(--content-width);
   margin-inline: auto;
-  padding-inline: var(--space-6);
+  padding-inline: var(--desk-gutter);
 }
 .topbar-inner { min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-8); padding-block: 10px; }
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--touch); color: var(--mode-text); font-size: 18px; font-weight: 700; text-decoration: none; }
 .brand:hover { color: var(--mode-text); }
 .brand svg { color: var(--mode-primary); }
-.main-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); flex: 1 1 auto; }
-.main-tabs a {
-  display: inline-flex; align-items: center; min-height: var(--touch); padding: 0 14px;
-  border-radius: var(--radius-pill); color: var(--mode-neutral); font-size: 15px; font-weight: 500; text-decoration: none;
-}
-.main-tabs a:hover { background: var(--mode-hover); color: var(--mode-text); }
-.main-tabs a[aria-current="page"] { background: var(--mode-accent-bg); color: var(--mode-accent-text); font-weight: 600; }
 .topbar-tools { display: flex; align-items: center; gap: var(--space-2); }
-.workspace-select select { font-size: 14px; }
 .settings-button { position: relative; padding: 0; width: var(--touch); }
 .settings-button[aria-current="page"] { background: var(--mode-accent-bg); border-color: var(--mode-primary); color: var(--mode-accent-text); }
 .api-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mode-chart-gold); }
@@ -41,9 +30,6 @@
 .settings-button .api-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; }
 
 /* ---- banners ---- */
-.demo-ribbon { background: var(--mode-raised); border-bottom: 1px solid var(--mode-border); }
-.demo-ribbon p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-block: 10px; font-size: 13px; color: var(--mode-muted); }
-.demo-badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--mode-warning-bg); color: var(--mode-warning); font-weight: 600; }
 .api-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); }
 .api-alert p {
   flex: 1 1 320px; padding: 12px 16px; border: 1px solid var(--mode-danger); border-radius: var(--radius-control);
@@ -73,18 +59,9 @@
 .site-footer p { padding-block: var(--space-4); font-size: 13px; color: var(--mode-muted); }
 
 @media (max-width: 720px) {
-  .topbar-inner, .demo-ribbon p, .api-alert, .content, .site-footer p { padding-inline: var(--space-4); }
   .topbar-inner { gap: var(--space-2) var(--space-3); }
   .topbar-tools { margin-left: auto; }
-  .main-tabs { order: 3; flex-basis: 100%; }
-  .main-tabs a { padding: 0 12px; }
   .content { padding-block: var(--space-6) var(--space-8); }
   .settings-layout { grid-template-columns: 1fr; }
   .subtabs.vertical { flex-direction: row; flex-wrap: wrap; }
-}
-@media (max-width: 440px) {
-  .topbar-tools { flex: 1 0 100%; }
-  .workspace-select { flex: 1 1 auto; min-width: 0; }
-  .workspace-select select { width: 100%; }
-  .settings-button { flex: 0 0 var(--touch); }
 }

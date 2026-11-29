@@ -3,6 +3,11 @@
 
 export const VIEWS = ["invest", "news", "analyse", "results", "settings"] as const;
 export type View = (typeof VIEWS)[number];
+export const LIVE_SCOPE = { workspace: "local", universe: "live" } as const;
+
+export function researchHref(view: string, extra?: Record<string, string>): string {
+  return `/?${new URLSearchParams({ ...extra, view, ...LIVE_SCOPE })}`;
+}
 
 export const TABS = {
   invest: [],
@@ -36,11 +41,13 @@ export function normalizeView(view: string | null | undefined, tab: string | nul
   return { view: requested, tab: tabs.includes(wanted) ? wanted : DEFAULT_TAB[requested as keyof typeof DEFAULT_TAB] };
 }
 
-/** A copy of the query with view/tab normalized; every other parameter is kept. */
+/** A copy of the query with the live scope and view/tab normalized. */
 export function normalizeQuery(parameters: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(parameters);
   const { view, tab } = normalizeView(parameters.get("view"), parameters.get("tab"));
   next.set("view", view);
+  next.set("workspace", LIVE_SCOPE.workspace);
+  next.set("universe", LIVE_SCOPE.universe);
   if (tab) next.set("tab", tab); else next.delete("tab");
   return next;
 }

@@ -68,29 +68,11 @@ export type InvestmentDesk = {
   asOf: string;
   rulesVersion: string;
   provenance: string;
-  synthetic: boolean;
   candidates: InvestmentCandidate[];
   unassessed: Company[];
   marketNews?: GlobalNewsRanking;
   workflow?: { stages: AgentStage[] };
 };
-
-/** Open the authored sample at its replay decision. Local research defaults to the present. */
-export function defaultInvestmentCutoff(data: Workspace, now = new Date()): string {
-  if (data.workspace === "demo") {
-    let latest = -Infinity;
-    let replay = Infinity;
-    for (const run of data.runs) {
-      if (!run.assessment || run.status.startsWith("explanation_")) continue;
-      const time = Date.parse(run.decision_time);
-      if (Number.isFinite(time) && time > latest) latest = time;
-      if (run.article_id.startsWith("syn-invest-") && Number.isFinite(time) && time < replay) replay = time;
-    }
-    const cutoff = Number.isFinite(replay) ? replay : latest;
-    if (Number.isFinite(cutoff)) return new Date(cutoff).toISOString();
-  }
-  return now.toISOString();
-}
 
 /** Join the cutoff-safe server decisions to their exact saved sources for inspection. */
 export async function loadInvestmentDesk(api: Api, data: Workspace, asOf: string, includeNews = false): Promise<InvestmentDesk> {
@@ -124,9 +106,8 @@ export async function loadInvestmentDesk(api: Api, data: Workspace, asOf: string
     asOf: screen.as_of,
     rulesVersion: screen.rules_version,
     provenance: data.provenance,
-    synthetic: data.workspace === "demo",
     candidates,
-    unassessed: data.companies.filter(company => company.sector !== "synthetic_lab" && !assessed.has(company.instrument_id)),
+    unassessed: data.companies.filter(company => !assessed.has(company.instrument_id)),
     marketNews: screen.global_news,
     workflow: screen.workflow,
   };

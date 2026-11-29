@@ -20,9 +20,8 @@ test("global news filters headlines and explains the selected NSE channel on a p
       },
     },
   }));
-  await page.goto("/?view=news&workspace=demo&universe=demo");
+  await page.goto("/?view=news&workspace=local&universe=live");
   await expect(page.getByRole("heading", { name: "Global news" })).toBeVisible();
-  await expect(page.locator(".demo-ribbon")).toHaveCount(0);
   const interests = page.getByRole("group", { name: "What types of stocks interest you?" });
   await interests.getByRole("checkbox", { name: "Energy", exact: true }).check();
   await page.getByRole("button", { name: "Apply interests" }).click();

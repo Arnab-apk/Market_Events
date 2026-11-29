@@ -1,4 +1,4 @@
-/* Presentation: projector legibility for the 1 December demo. Loaded last (see layout.tsx) so it refines
+/* Presentation: projector legibility for the 1 December presentation. Loaded last (see layout.tsx) so it refines
    the earlier files. Laptop/desktop widths only; phone sizes are unchanged. */
 @media (min-width: 1101px) {
   .muted.small, .cell-note, .field small, .source-meta, .stat-detail { font-size: 13.5px; }

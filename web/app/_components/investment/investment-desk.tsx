@@ -5,7 +5,8 @@ import { ArrowDown, Check, ChevronRight, GitBranch, RefreshCw, Search, X } from 
 import type { InvestmentCandidate, InvestmentCheck, InvestmentDesk as Desk } from "../../_lib/investment-desk";
 import { human, signedScore, sourceTitle, wholePercent } from "../types";
 import { formatIst } from "../ui";
-import { SpotlightCard } from "../motion/spotlight-card";
+import AnimatedList from "../react-bits/AnimatedList/AnimatedList";
+import BorderGlow from "../react-bits/BorderGlow/BorderGlow";
 import styles from "./investment-desk.module.css";
 
 type DeskProps = {
@@ -16,7 +17,8 @@ type DeskProps = {
   onSelect: (companyId: string) => void;
   onInspect: (companyId?: string) => void;
   onRefresh: () => void;
-  controls?: ReactNode;
+  emptyAction: ReactNode;
+  inspector: ReactNode;
 };
 
 function status(candidate: InvestmentCandidate) {
@@ -57,7 +59,7 @@ function ScreenSummary({ desk }: { desk: Desk }) {
   ];
   return <section className={styles.summary} aria-label="Screen coverage">
     <div className={styles.origin}>
-      <strong>{desk.synthetic ? "Synthetic research data" : "Imported workspace evidence"}</strong>
+      <strong>Point-in-time evidence</strong>
       <span>Evidence cutoff <time dateTime={desk.asOf}>{formatIst(desk.asOf)}</time></span>
     </div>
     <div className={styles.distribution}>
@@ -70,16 +72,17 @@ function ScreenSummary({ desk }: { desk: Desk }) {
   </section>;
 }
 
-function CandidateRow({ candidate, selected, onSelect }: {
-  candidate: InvestmentCandidate; selected: boolean; onSelect: () => void;
-}) {
-  return <li>
-    <button className={styles.candidate} type="button" aria-pressed={selected} onClick={onSelect}>
+function CandidateRow({ candidate, selected }: { candidate: InvestmentCandidate; selected: boolean }) {
+  const row = <span className={styles.candidate} data-selected={selected}>
       <span className={styles.rank}>{candidate.rank ?? "–"}</span>
       <span className={styles.company}><strong>{candidate.name}</strong><small>{candidate.symbol}</small></span>
       <b className={styles.rowScore}>{signedScore(candidate.news?.ranking_score ?? candidate.score)}</b><ChevronRight size={15} aria-hidden="true" />
-    </button>
-  </li>;
+    </span>;
+  return candidate.shortlisted && candidate.rank === 1
+    ? <BorderGlow className={styles.topRow} backgroundColor="transparent" borderRadius={8}
+      glowColor="36 88 60" colors={["#f2a93b", "#ebbe75", "#c48732"]} glowRadius={10}
+      glowIntensity={0.32} fillOpacity={0.03}>{row}</BorderGlow>
+    : row;
 }
 
 function Reasons({ candidate }: { candidate: InvestmentCandidate }) {
@@ -137,7 +140,7 @@ function CompareCandidates({ current, candidates }: { current: InvestmentCandida
           {others.map(row => <option key={row.companyId} value={row.companyId}>{row.name} ({row.symbol})</option>)}
         </select>
       </div>
-      <div className={styles.tableWrap}><table><caption className="sr-only">Side-by-side evidence at the same cutoff</caption>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="Company comparison"><table><caption className="sr-only">Side-by-side evidence at the same cutoff</caption>
         <thead><tr><th scope="col">Measure</th><th scope="col">{current.symbol}</th><th scope="col">{other.symbol}</th></tr></thead>
         <tbody>
           {rowFor("Screen result", status)}
@@ -157,21 +160,15 @@ function CompareCandidates({ current, candidates }: { current: InvestmentCandida
   </details>;
 }
 
-export function InvestmentDesk({ desk, loading, error, selectedCompanyId, onSelect, onInspect, onRefresh, controls }: DeskProps) {
+export function InvestmentDesk({ desk, loading, error, selectedCompanyId, onSelect, onInspect, onRefresh, emptyAction, inspector }: DeskProps) {
   const selected = desk?.candidates.find(row => row.companyId === selectedCompanyId) ?? desk?.candidates[0];
   const groups = [
     { title: "Shortlist", rows: desk?.candidates.filter(row => row.shortlisted) ?? [] },
     { title: "Outside the shortlist", rows: desk?.candidates.filter(row => !row.shortlisted) ?? [] },
   ];
   return <section className={styles.desk} aria-labelledby="investment-desk-title">
-    <SpotlightCard className={styles.hero}><header className={styles.heading}>
-      <div><h1 id="investment-desk-title">Investment desk</h1>
-        <p>Compare companies by the strength of their event and market evidence.</p></div>
-      <button type="button" className={styles.inspect} onClick={() => onInspect(selected?.companyId)}>
-        <GitBranch size={17} aria-hidden="true" />Open pipeline
-      </button>
-    </header></SpotlightCard>
-    {controls}
+    <header className={styles.sectionHeading}><h2 id="investment-desk-title">Investment desk</h2>
+      <p>Compare the evidence and rule checks behind each ranked company.</p></header>
     {error ? <section className={styles.message} role="alert"><h2>Ranking unavailable</h2><p>{error}</p>
       <button type="button" className="button secondary" onClick={onRefresh}><RefreshCw size={15} />Retry screen</button>
     </section> : loading ? <div role="status" className={styles.message}><h2>Screening companies…</h2><p>Checking saved assessments against the cutoff and screening rules.</p></div>
@@ -187,18 +184,25 @@ export function InvestmentDesk({ desk, loading, error, selectedCompanyId, onSele
       </aside>}
       {desk.candidates.length === 0 ? <section className={styles.message}>
         <Search size={23} aria-hidden="true" /><h2>No eligible assessments</h2>
-        <p>Analyse a company event or choose a cutoff after a saved assessment to build the shortlist.</p>
+        <p>Analyse real company news or choose a cutoff after a saved assessment to build the shortlist.</p>
+        {emptyAction}
       </section> : selected && <div className={styles.board}>
         <section className={styles.roster} aria-label="Company rankings">
           <h2>Company rankings</h2><p className={styles.help}>Select a company to inspect its evidence.</p>
           {groups.map(({ title, rows }) => (rows.length > 0 || title === "Shortlist") && <div className={styles.group} key={title}>
             <div className={styles.groupHead}><h3>{title} <span>{rows.length}</span></h3>
               {rows.length > 0 && <small>{desk.marketNews && title === "Shortlist" ? "Ranking score" : "Score"} {title === "Shortlist" && <ArrowDown size={12} aria-hidden="true" />}</small>}</div>
-            {rows.length > 0 ? <ul>{rows.map(candidate => <CandidateRow key={candidate.runId ?? candidate.companyId}
-              candidate={candidate} selected={candidate === selected} onSelect={() => onSelect(candidate.companyId)} />)}</ul>
+            {rows.length > 0 ? <AnimatedList items={rows.map(candidate => ({ id: candidate.companyId, title: candidate.name }))}
+              ariaLabel={title} animation="fade" animateOnce width="100%" maxHeight="none" gap={4} frame={false}
+              selectedIndex={rows.findIndex(candidate => candidate === selected)}
+              selectOnHover={false} showGradients={false} className={styles.rankingList}
+              onItemSelect={(_, index) => onSelect(rows[index].companyId)}
+              renderItem={(_, index) => <CandidateRow candidate={rows[index]} selected={rows[index] === selected} />}
+             />
             : <p className={styles.noShortlist}>No company met every rule at this cutoff.</p>}
           </div>)}
         </section>
+        <div className={styles.evidenceColumn}>
         <section className={styles.detail} aria-label={`Evidence for ${selected.name}`}>
           <header className={styles.detailHead}>
             <div><span className={styles.verdict}>{selected.shortlisted ? `Rank #${selected.rank} · Shortlisted` : status(selected)}</span>
@@ -218,12 +222,14 @@ export function InvestmentDesk({ desk, loading, error, selectedCompanyId, onSele
           </div>
           <CompareCandidates current={selected} candidates={desk.candidates} />
         </section>
+        {inspector}
+        </div>
       </div>}
       {desk.unassessed.length > 0 && <details className={styles.unseen}>
         <summary>Companies without an eligible assessment ({desk.unassessed.length})</summary>
         <ul>{desk.unassessed.map(row => <li key={row.instrument_id}>{row.name}</li>)}</ul>
       </details>}
       <p className={styles.footnote}>Scores measure historical evidence from −1 to +1. Future returns and the probability of a gain require separate validation.</p>
-    </> : <div className={styles.message}><h2>Ready to screen</h2><p>Run the screen to rank eligible company assessments.</p></div>}
+    </> : <div className={styles.message}><h3>Ready to screen</h3><p>Run the screen to rank eligible company assessments.</p></div>}
   </section>;
 }

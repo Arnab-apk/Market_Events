@@ -10,6 +10,7 @@ body {
   font: 15px/1.55 var(--font);
   background: var(--mode-bg);
   color: var(--mode-text);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, p { margin: 0; }
@@ -25,7 +26,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
 :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--mode-link);
+  outline: 2px solid var(--mode-focus);
   outline-offset: 2px;
 }
 ::selection { background: var(--mode-accent-bg); color: var(--mode-text); }

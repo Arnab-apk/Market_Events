@@ -1,86 +1,53 @@
-/* The pinned Next package includes both variable fonts. CSS bundles them as same-origin assets. */
-@font-face {
-  font-family: "Geist"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Geist Mono"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url("../node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2") format("woff2");
-}
-
-/* Reading, navigation and tabular figures have distinct roles throughout the workspace. */
 body { font-size: 1rem; line-height: 1.55; }
 h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; }
-h2 { font-size: clamp(1.13rem, 1.03rem + .32vw, 1.35rem); font-weight: 620; letter-spacing: -.023em; }
-h3 { font-size: 1.02rem; font-weight: 610; letter-spacing: -.015em; }
-.source-text { font: 400 clamp(1.05rem, .99rem + .26vw, 1.2rem)/1.55 var(--display-font); }
+h1, h2, h3 { font-family: var(--display); }
+h1 { font-size: clamp(2.15rem, 1.55rem + 2.2vw, 3.25rem); line-height: 1.09; font-weight: 690; letter-spacing: -.045em; }
+h2 { font-size: clamp(1.13rem, 1.03rem + .32vw, 1.35rem); font-weight: 700; letter-spacing: -.023em; }
+h3 { font-size: 1.02rem; font-weight: 660; letter-spacing: -.015em; }
+.source-text { font: 400 clamp(1rem, .96rem + .24vw, 1.12rem)/1.6 var(--font); }
 .section-note, .page-title p, .empty-state p { text-wrap: pretty; }
-.source-meta, time { font-variant-numeric: tabular-nums; }
 .score-value, .stat-value, .stats-grid strong, .numeric, .breakdown-value {
-  font-family: var(--mono);
+  font-family: var(--font);
   font-variant-numeric: tabular-nums lining-nums;
 }
-.story-row-title { font-weight: 550; line-height: 1.45; }
-.stat-label, .stats-grid span { font-weight: 530; }
+.story-row-title { font-weight: 570; line-height: 1.45; }
 
-/* Masthead and research surfaces shared by every workspace view. */
-.topbar {
-  color: #f4f4e9;
-  border-bottom: 1px solid #455a48;
-  background: var(--mode-shell);
-}
-.topbar-inner { min-height: 72px; }
-.brand, .brand:hover { color: #f6f4e9; letter-spacing: -.055em; font-size: 22px; font-weight: 675; }
-.brand svg {
-  box-sizing: content-box;
-  padding: 5px;
-  color: #243726;
-  background: #d4e7ac;
-  border-radius: 8px 8px 2px 8px;
-}
-.main-tabs a { position: relative; color: #dce6da; border-radius: 7px; }
-.main-tabs a:hover, .main-tabs a[aria-current="page"] { color: #f5f7ed; background: #304b3f; }
-.main-tabs a[aria-current="page"]::after {
-  content: ""; position: absolute; inset: auto 14px 5px; height: 2px;
-  background: #c7e49c; border-radius: 1px;
-}
-.topbar .workspace-select select, .topbar .settings-button {
-  color-scheme: dark; background-color: #223d32; border-color: #617668; color: #eef0e6;
-}
-.topbar .settings-button:hover, .topbar .settings-button[aria-current="page"] { background: #334e40; color: white; }
-.topbar :focus-visible { outline-color: #effbb9; }
-.demo-ribbon { background: var(--mode-panel); }
-.demo-ribbon p { font-size: 12.5px; }
-.demo-badge { border-radius: 4px; }
-
-h1 {
-  font-family: var(--display-font);
-  font-weight: 500;
-  letter-spacing: -.037em;
-}
-h1 { font-size: clamp(2.15rem, 1.55rem + 2.2vw, 3.25rem); line-height: 1.09; }
-.page-title, .company-head {
-  padding-bottom: 19px;
-  border-bottom: 1px solid var(--mode-input-border);
-}
+.topbar { color: var(--desk-on-ink); border-bottom: 1px solid var(--desk-band-border); background: var(--desk-ink); }
+.topbar-inner { flex-wrap: nowrap; min-height: 65px; gap: clamp(18px, 4vw, 58px); }
+.brand, .brand:hover { flex: none; color: var(--desk-on-ink); font-family: var(--display); letter-spacing: -.045em; font-size: 22px; font-weight: 730; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; background: var(--desk-gold); border-radius: 8px; }
+.brand-mark svg { color: var(--desk-ink); }
+.topbar-tools { margin-left: auto; }
+.topbar .settings-button { color-scheme: dark; background: var(--desk-panel); border-color: var(--desk-band-border); color: var(--desk-on-ink); }
+.topbar .settings-button:hover, .topbar .settings-button[aria-current="page"] { border-color: var(--desk-gold); color: var(--desk-gold); }
+.topbar :focus-visible { outline-color: var(--desk-gold); }
+.topbar .desk-nav { --pn-font: .88rem; --pn-ring: var(--desk-gold); }
+.topbar .desk-nav a[aria-current="page"] { font-weight: 700; }
+.topbar .desk-nav a:focus-visible { outline: 2px solid var(--desk-gold); outline-offset: 2px; }
+.data-status { background: var(--mode-raised); color: var(--mode-muted); border-bottom: 1px solid var(--mode-border); }
+.data-status[data-state="stale"] { background: var(--mode-warning-bg); color: var(--mode-warning); }
+.data-status-inner { display: flex; align-items: baseline; gap: 8px; min-height: 36px; max-width: var(--content-width); margin-inline: auto; padding: 6px var(--desk-gutter); font-size: .82rem; }
+.data-status-inner svg { align-self: center; }
+.data-schedule { margin-inline-start: 12px; }
+@media (max-width: 680px) { .data-schedule { display: block; margin-inline-start: 0; } }
+.content[data-view="invest"] { padding-block-start: 0; }
+.page-title, .company-head { padding-bottom: 19px; border-bottom: 1px solid var(--mode-input-border); }
 .page-title p { margin-top: 8px; }
 .card, .stat-tile { box-shadow: var(--mode-shadow); }
 .settings-nav { border-inline-start: 1px solid var(--mode-input-border); padding-inline-start: 10px; }
-.stat-value { font-weight: 550; letter-spacing: -.045em; }
+.stat-value { font-weight: 650; letter-spacing: -.035em; }
 .stat-tile { padding-block: 18px; }
 
-@media (max-width: 720px) {
-  .topbar-inner { min-height: auto; }
+@media (max-width: 680px) {
+  .topbar-inner { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; padding-block: 7px 9px; }
+  .topbar .desk-nav { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: flex-start; }
+  .topbar .desk-nav .pill-nav__bar { max-width: 100%; }
+  .topbar-tools { grid-column: 2; grid-row: 1; }
   .settings-nav { padding: 0; border: 0; }
+  .brand, .brand:hover { font-size: 19px; }
+  .brand-mark { width: 30px; height: 30px; }
 }
 @media (max-width: 440px) {
   .button { max-width: 100%; white-space: normal; padding-block: 7px; line-height: 1.35; }
-  .topbar-inner { column-gap: 8px; }
-  .topbar-tools { flex: 1 1 0; min-width: 0; }
-  .brand { font-size: 17px; gap: 5px; }
-  .brand svg { width: 16px; height: 16px; }
-  .workspace-select select { padding-inline: 4px; font-size: 12px; }
-  .main-tabs { justify-content: space-between; gap: 0; }
-  .main-tabs a { padding-inline: 7px; font-size: 14px; }
-  .main-tabs a[aria-current="page"]::after { inset-inline: 7px; }
+  .topbar .desk-nav { --pn-x: 9px; }
 }

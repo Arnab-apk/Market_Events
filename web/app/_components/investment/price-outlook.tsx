@@ -64,8 +64,8 @@ function TrialDetails({ row }: { row: Forecast }) {
   </details>;
 }
 
-export function PriceOutlook({ outlook, desk, error, loading, activeCompanyId }: {
-  outlook: Outlook | null; desk: InvestmentDesk | null; error?: string; loading: boolean; activeCompanyId: string | null;
+export function PriceOutlook({ outlook, desk, error, loading, activeCompanyId, onRetry }: {
+  outlook: Outlook | null; desk: InvestmentDesk | null; error?: string; loading: boolean; activeCompanyId: string | null; onRetry: () => void;
 }) {
   const rows = outlook?.rows ?? [];
   const forecasts = new Map(rows.map(row => [row.company_id, row]));
@@ -82,7 +82,8 @@ export function PriceOutlook({ outlook, desk, error, loading, activeCompanyId }:
       {outlook && <span className={styles.version}>{outlook.model}</span>}
     </header>
     {loading && <p role="status" className={styles.outlookNotice}>Calculating price outlook…</p>}
-    {error && <p role="alert" className={styles.outlookNotice}>Price outlook unavailable. {error}</p>}
+    {error && <div className={styles.outlookNotice}><p role="alert">Price outlook unavailable. {error}</p>
+      <button type="button" className="button secondary" onClick={onRetry}>Retry outlook</button></div>}
     {outlook && rows.length === 0 && <p className={styles.outlookNotice}>The active universe has no companies to forecast.</p>}
     {desk && rows.length > 0 && <aside className={styles.overlap} aria-label="Event and price cross-check">
       <strong>{overlap ? `Highest-ranked overlap · ${overlap.name}` : "No candidate passed both checks"}</strong>
@@ -91,13 +92,13 @@ export function PriceOutlook({ outlook, desk, error, loading, activeCompanyId }:
     {rows.length > 0 && <div className={styles.outlookTable} tabIndex={0} role="region" aria-label="Price outlook comparison">
       <table>
         <thead><tr><th scope="col">Company</th><th scope="col">Estimate</th><th scope="col">Model error</th>
-          <th scope="col">Flat error</th><th scope="col">Replay result</th></tr></thead>
+          <th scope="col">Flat error</th><th scope="col">Historical result</th></tr></thead>
         <tbody>{rows.map(row => <ForecastRow key={row.company_id} row={row} selected={row.company_id === activeCompanyId} />)}</tbody>
       </table>
     </div>}
     {selected && <TrialDetails key={selected.company_id} row={selected} />}
     {rows.some(row => row.forecast_return != null) && <p className={styles.note}>
-      Estimates exclude trading costs. Historical errors describe this replay. Live-market performance needs independent validation.
+      Estimates exclude trading costs. The error comparison describes historical test windows. Live-market performance needs independent validation.
     </p>}
   </section>;
 }

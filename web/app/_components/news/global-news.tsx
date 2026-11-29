@@ -175,7 +175,7 @@ export default function GlobalNews({ api, href }: { api: Api; href: Href }) {
           <h3>Stocks and indices to watch</h3>
           <ul className={styles.tickers}>{channel.watch.map(symbol => <li key={symbol}>{symbol}</li>)}</ul>
           <p className={styles.note}>These watchlist links come from the headline’s topic. A company-specific trade needs its own evidence.</p>
-          <Link className="button secondary" href={href("invest", { workspace: "local", universe: "live" })}>
+          <Link className="button secondary" href={href("invest")}>
             Open the real-company desk <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </section></FadeContent>

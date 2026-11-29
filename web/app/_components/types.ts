@@ -1,14 +1,12 @@
 // Shared TypeScript types for API responses (Workspace, Run, Outcome, …) plus small formatting helpers.
-export type Scope = { workspace: "local" | "demo"; universe: "live" | "demo" };
 export type Company = {
   instrument_id: string; name: string; sector?: string; trading_symbol?: string; aliases?: string[]; benchmark_id?: string;
-  bars: number; research_bars: number; start: string | null; end: string | null; latest_close: number | null;
+  bars: number; research_bars: number; start: string | null; end: string | null; latest_close: number | null; latest_change?: number | null;
 };
 export type Article = {
   article_id: string; text: string; published_at: string; first_seen_at: string; source_url: string;
-  featured?: boolean; story_role?: string | null; story_order?: number | null; story_title?: string | null;
+  story_title?: string | null;
 };
-export type StoryItem = { article_id: string; story_role: string; story_order: number; story_title: string; suggested_decision_times: string[]; note?: string };
 export type Run = {
   run_id: string; article_id: string; status: string; mode: string; policy: string;
   decision_time: string; created_at: string; error: string | null; latency_ms: number;
@@ -36,7 +34,6 @@ export type Workspace = {
   companies: Company[]; articles: Article[]; runs: Run[]; observations_count: number;
   outcomes: Outcome[];
   readiness: { capability: string; name: string; configured: boolean; ready: boolean; reason: string }[];
-  demo_story?: StoryItem[];
 };
 export type Bar = { time: string; open: number; high: number; low: number; close: number; volume: number; available_at?: string };
 export type Point = { time: string; value: number };
@@ -63,15 +60,12 @@ export function downloadJson(value: unknown, name: string) {
 export const format = (value: number | null | undefined, decimals = 2) => value == null ? "—" : new Intl.NumberFormat("en-IN", { maximumFractionDigits: decimals }).format(value);
 export const percent = (value: number | null | undefined) => value == null ? "—" : `${(value * 100).toFixed(2)}%`;
 export const human = (text: string) => text.replaceAll("_", " ");
-const SYNTHETIC_PREFIX = /^\s*EXPLICITLY SYNTHETIC FIXTURE\.\s*/i;
-/** Readable first line for an article; the synthetic marker becomes a separate visible label. */
+/** A compact first line for sources without a separate headline. */
 export function sourceTitle(text: string, length = 125) {
-  const synthetic = SYNTHETIC_PREFIX.test(text);
-  const line = text.replace(SYNTHETIC_PREFIX, "").split("\n")[0];
-  return { synthetic, title: line.length > length ? `${line.slice(0, length - 1)}…` : line };
+  const line = text.trim().split("\n")[0];
+  return { title: line.length > length ? `${line.slice(0, length - 1)}…` : line };
 }
-/** The full article text without the synthetic marker (shown as its own label). */
-export const sourceBody = (text: string) => text.replace(SYNTHETIC_PREFIX, "").trim();
+export const sourceBody = (text: string) => text.trim();
 /** One label set for the three execution policies, used everywhere (UX_AUDIT §3.3). */
 export const POLICY_ORDER = ["llm_only", "slm_filter", "slm_delegate"] as const;
 const POLICY_LABELS: Record<string, string> = {
@@ -87,6 +81,4 @@ export const wholePercent = (value: number | null | undefined) => value == null 
 export const signedScore = (value: number | null | undefined) => value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}`;
 /** Rupee amount, Indian grouping. */
 export const rupees = (value: number | null | undefined, decimals = 0) => value == null ? "—" : `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: decimals, minimumFractionDigits: decimals }).format(value)}`;
-/** Synthetic fixtures use example.invalid URLs: there is no web page to open. */
-export const isSyntheticSource = (url: string) => /example\.invalid/i.test(url);
 export const signedPercent = (value: number | null | undefined) => value == null ? "—" : `${value > 0 ? "+" : ""}${(value * 100).toFixed(2)}%`;

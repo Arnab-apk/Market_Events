@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultInvestmentCutoff, loadInvestmentDesk } from "../app/_lib/investment-desk.ts";
+import { loadInvestmentDesk } from "../app/_lib/investment-desk.ts";
 
 const cutoff = "2026-01-12T12:00:00.000Z";
 const decision = {
@@ -12,9 +12,9 @@ const decision = {
 };
 const article = { article_id: "syn-1", text: "Synthetic earnings example" };
 const workspace = {
-  workspace: "demo",
-  universe: "demo",
-  provenance: "synthetic_fixture / recorded_replay",
+  workspace: "local",
+  universe: "live",
+  provenance: "imported evidence",
   companies: ["A", "B", "C"].map(symbol => ({ instrument_id: `NSE:${symbol}`, name: `Company ${symbol}` })),
   runs: [decision],
   articles: [article],
@@ -35,7 +35,6 @@ test("joins the server's ranking and exclusions to their exact saved run and art
   assert.equal(desk.asOf, screen.as_of);
   assert.equal(desk.rulesVersion, screen.rules_version);
   assert.equal(desk.provenance, workspace.provenance);
-  assert.equal(desk.synthetic, true);
   const [ranked, excluded] = desk.candidates;
   assert.deepEqual([ranked.rank, ranked.score, ranked.symbol, ranked.name], [1, 0.44, "A", "Company A"]);
   assert.equal(ranked.run, decision);
@@ -59,21 +58,10 @@ test("passing the checks and making the capped shortlist are distinct", async ()
   assert.equal(desk.candidates[0].shortlisted, false);
 });
 
-test("an empty local screen and a server failure never substitute demo evidence", async () => {
-  const local = { ...workspace, workspace: "local", universe: "demo", provenance: "imported evidence" };
-  const desk = await loadInvestmentDesk(async () => ({ ...screen, rows: [], shortlist: [] }), local, cutoff);
-  assert.equal(desk.synthetic, false);
+test("an empty screen stays empty and a failed request propagates", async () => {
+  const desk = await loadInvestmentDesk(async () => ({ ...screen, rows: [], shortlist: [] }), workspace, cutoff);
   assert.equal(desk.provenance, "imported evidence");
   assert.deepEqual(desk.candidates, []);
   assert.deepEqual(desk.unassessed, workspace.companies);
-  await assert.rejects(loadInvestmentDesk(async () => { throw new Error("offline"); }, local, cutoff), /offline/);
-});
-
-test("default replay cutoff uses the newest assessed decision and the live desk uses the current time", () => {
-  const now = new Date("2026-11-29T13:15:00Z");
-  const later = { ...decision, decision_time: "2026-01-13T12:00:00Z" };
-  const runs = [decision, { ...later, status: "explanation_completed" }, { ...later, assessment: null }];
-  assert.equal(defaultInvestmentCutoff({ ...workspace, runs }, now), cutoff);
-  assert.equal(defaultInvestmentCutoff({ ...workspace, runs: [] }, now), now.toISOString());
-  assert.equal(defaultInvestmentCutoff({ ...workspace, workspace: "local" }, now), now.toISOString());
+  await assert.rejects(loadInvestmentDesk(async () => { throw new Error("offline"); }, workspace, cutoff), /offline/);
 });

@@ -5,8 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { Empty, type PanelProps } from "../research-app";
 import { Avatar, StoryRow, verdictOf } from "../simple-ui";
-import { type Article, type Run, human, isSyntheticSource, policyLabel, sourceBody, sourceTitle } from "../types";
+import { type Article, type Run, human, policyLabel, sourceBody } from "../types";
 import { CutoffField, Term, Time, formatIst } from "../ui";
+import { RefreshSchedule } from "../data-status";
 import { ErrorMessage, Submit, useAction } from "./panel-feedback";
 import { POLICIES, byNewest, companyOf, indexName, storyHeadline } from "./research-records";
 import { VerdictCard } from "./verdict-card";
@@ -37,11 +38,9 @@ export function EventsPanel(props: PanelProps) {
     initialArticle={initialArticle} initialCutoff={initialCutoff} companyFilter={companyFilter} />;
 }
 
-function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCutoff, companyFilter }: PanelProps & {
+function ArticleAnalysis({ api, data, refresh, href, readOnly, initialArticle, initialCutoff, companyFilter }: PanelProps & {
   initialArticle: string | null; initialCutoff: string | null; companyFilter: string | null;
 }) {
-  const story = useMemo(() => data.demo_story ?? [], [data.demo_story]);
-  const featured = story.map(item => data.articles.find(row => row.article_id === item.article_id)).filter((row): row is Article => Boolean(row));
   const latest = useMemo(() => latestByArticle(data.runs), [data.runs]);
   const filteredCompany = data.companies.find(company => company.instrument_id === companyFilter);
   const filterName = filteredCompany?.name ?? companyFilter?.split(":").slice(-2).join(":");
@@ -53,15 +52,12 @@ function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCuto
   const [articleId, setArticleId] = useState(() => {
     const explicit = data.articles.find(row => row.article_id === initialArticle);
     if (explicit) return explicit.article_id;
-    if (!companyFilter) return featured[0]?.article_id ?? data.articles[0]?.article_id ?? "";
     const ordered = [...scopedArticles].sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
     const withEvidence = ordered.find(row => latest.get(row.article_id)?.assessment);
     return withEvidence?.article_id ?? ordered[0]?.article_id ?? "";
   });
-  const demoCutoff = story.find(item => item.article_id === articleId)?.suggested_decision_times?.[0] ?? story[0]?.suggested_decision_times?.[0] ?? "2026-01-12T12:00:00Z";
-  const [cutoff, setCutoff] = useState(() => initialCutoff || (data.workspace === "demo" ? demoCutoff : new Date().toISOString()));
+  const [cutoff, setCutoff] = useState(() => initialCutoff || new Date().toISOString());
   const [policy, setPolicy] = useState("slm_delegate");
-  const mode = data.workspace === "demo" ? "replay" : "live";
   const [pickerOpen, setPickerOpen] = useState(false);
   const storyHeading = useRef<HTMLHeadingElement>(null);
   const [repeat, setRepeat] = useState(false);
@@ -79,11 +75,11 @@ function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCuto
     }
   }
   function analyse(policies: readonly string[]) {
-    if (!cutoff || !articleId || action.busy) return;
+    if (readOnly || !cutoff || !articleId || action.busy) return;
     setResult(null); setTrio([]);
     void action.execute(async () => {
       const runs: Run[] = [];
-      for (const each of policies) runs.push(await api<Run>("analyse", { article_id: articleId, decision_time: cutoff, policy: each, mode, repeat_run: policies.length === 1 && repeat }));
+      for (const each of policies) runs.push(await api<Run>("analyse", { article_id: articleId, decision_time: cutoff, policy: each, mode: "live", repeat_run: policies.length === 1 && repeat }));
       if (runs.length > 1) setTrio(runs);
       setResult(runs.find(run => run.policy === policy) || runs.at(-1) || null);
       await refresh();
@@ -93,26 +89,21 @@ function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCuto
     const text = `${row.text} ${row.article_id} ${row.story_title ?? ""}`.toLowerCase();
     return !query || text.includes(query.toLowerCase());
   };
-  const featuredIds = new Set(featured.map(row => row.article_id));
-  const scopedIds = new Set(scopedArticles.map(row => row.article_id));
-  const groups = groupArticles(scopedArticles.filter(row => !featuredIds.has(row.article_id) && matchesFilter(row)));
-  const pinned = featured.filter(row => scopedIds.has(row.article_id) && matchesFilter(row));
+  const groups = groupArticles(scopedArticles.filter(matchesFilter));
   const row = (item: Article) => {
     const run = latest.get(item.article_id);
     const who = companyOf(data, item, run)?.name;
     return <StoryRow key={item.article_id} title={storyHeadline(item)} active={item.article_id === articleId} disabled={action.busy} onClick={() => select(item.article_id)}
       meta={who ?? formatIst(item.published_at)} verdict={run ? verdictOf(run) : undefined} />;
   };
-  const live = data.workspace === "local" && data.universe === "live";
   if (companyFilter && !article) return <section className="card flow"><Empty title={`No stories for ${filterName}`} description={filteredCompany ? "This workspace has no matching news for the company yet." : "This holding is outside the current research universe."} action={<div className="actions">
-    {live && filteredCompany && <Link className="button primary" href={href("settings", { tab: "connections", company: filteredCompany.instrument_id })}>Refresh company news</Link>}
+    {!readOnly && filteredCompany && <Link className="button primary" href={href("settings", { tab: "connections", company: filteredCompany.instrument_id })}>Refresh company news</Link>}
     <Link className="button secondary" href={href("analyse")}>Show all stories</Link>
   </div>} /></section>;
-  if (!data.articles.length) return <section className="card flow"><Empty title="No stories yet" description="Add a dated news article to begin your analysis." action={<div className="actions">
-    {live && <Link className="button primary" href={href("settings", { tab: "connections" })}>Connect real data</Link>}
-    <Link className={`button ${live ? "secondary" : "primary"}`} href={href("settings", { tab: "import" })}>Import news</Link>
+  if (!data.articles.length) return <section className="card flow"><Empty title="No stories yet" description={readOnly ? <RefreshSchedule /> : "Add a dated news article to begin your analysis."} action={!readOnly && <div className="actions">
+    <Link className="button primary" href={href("settings", { tab: "connections" })}>Connect live data</Link>
+    <Link className="button secondary" href={href("settings", { tab: "import" })}>Import news</Link>
   </div>} /></section>;
-  const title = article ? sourceTitle(article.text) : null;
   return <div className="analyse-layout">
     <button type="button" className="button secondary story-picker-toggle" aria-expanded={pickerOpen} aria-controls="analyse-story-picker"
       onClick={() => setPickerOpen(open => !open)}>{pickerOpen ? "Close story picker" : "Change story"}</button>
@@ -121,15 +112,12 @@ function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCuto
       <label className="field">Search<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Company or phrase" /></label>
       {filterName && <p className="filter-chip">Showing stories about <strong>{filterName}</strong> <Link href={href("analyse")}>Show all</Link></p>}
       <div className="story-rows">
-        {pinned.length > 0 && groups.length > 0 && <p className="story-group">Demo story</p>}
-        {pinned.map(row)}
-        {pinned.length > 0 && groups.length > 0 && <p className="story-group">Other articles</p>}
         {groups.map(group => { const [first, ...rest] = group; const open = expanded === first.article_id; return <div key={first.article_id} className="story-rows">
           {row(first)}
           {rest.length > 0 && <button type="button" className="text-button" aria-expanded={open} onClick={() => setExpanded(open ? null : first.article_id)}>{open ? "Hide" : "Show"} {rest.length} more {rest.length === 1 ? "version" : "versions"} with the same text</button>}
           {open && rest.map(row)}
         </div>; })}
-        {!pinned.length && !groups.length && <p className="muted">No stories match this search.</p>}
+        {!groups.length && <p className="muted">No stories match this search.</p>}
       </div>
     </aside>
 
@@ -144,16 +132,16 @@ function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCuto
         {article && <>
           <h2 id="story-title" ref={storyHeading} tabIndex={-1}>{storyHeadline(article)}</h2>
           <blockquote className="source-text">{sourceBody(article.text)}</blockquote>
-          <p className="source-meta"><span><Term name="Published / First seen">Published</Term> <Time value={article.published_at} /></span><span>first seen <Time value={article.first_seen_at} /></span>{isSyntheticSource(article.source_url) ? <span>Synthetic article · no web page</span> : <a href={article.source_url} target="_blank" rel="noreferrer">Open source ↗</a>}{title?.synthetic && <span className="synthetic-tag">Synthetic</span>}</p>
+          <p className="source-meta"><span><Term name="Published / First seen">Published</Term> <Time value={article.published_at} /></span><span>first seen <Time value={article.first_seen_at} /></span>{/^https?:\/\//i.test(article.source_url) && <a href={article.source_url} target="_blank" rel="noreferrer">Open source</a>}</p>
         </>}
-        <form className="analyse-form" inert={action.busy} aria-busy={action.busy} onSubmit={event => { event.preventDefault(); analyse([policy]); }}>
+        {!readOnly && <><form className="analyse-form" inert={action.busy} aria-busy={action.busy} onSubmit={event => { event.preventDefault(); analyse([policy]); }}>
           <CutoffField label={<Term name="Decision cutoff">Decision time</Term>} value={cutoff} onChange={value => { setCutoff(value); setResult(null); setTrio([]); }}
-            presets={data.workspace === "demo" ? [{ label: `Use demo cutoff (${formatIst(demoCutoff).replace(/ \d{4},/, ",")})`, value: demoCutoff }] : []} hint="Only news and prices available before the decision time are used." />
+            hint="Only news and prices available before the decision time are used." />
           <div className="analyse-controls">
             <label className="field grow">Method<select value={policy} onChange={event => { setPolicy(event.target.value); setResult(null); }}>{POLICIES.map(each => <option key={each} value={each}>{policyLabel(each)}</option>)}</select><small><Term name={policyLabel(policy)}>What does this method do?</Term></small></label>
-            <Submit busy={action.busy} disabled={!cutoff || !articleId} label={mode === "replay" ? "Run recorded replay" : "Analyse with configured models"}>{mode === "replay" ? "Run recorded replay" : "Analyse with configured models"}</Submit>
+            <Submit busy={action.busy} disabled={!cutoff || !articleId}>Analyse with configured models</Submit>
           </div>
-          <p className="muted small">{mode === "live" ? "This sends the article to your configured model providers." : "Recorded replay uses saved model responses."}</p>
+          <p className="muted small">This sends the article to your configured model providers.</p>
           <details className="more-options"><summary>More options</summary>
             <div className="more-body">
               <label className="check-label"><input type="checkbox" checked={repeat} onChange={event => setRepeat(event.target.checked)} /><span><Term name="Explicit repeat experiment">Repeat experiment</Term> (creates a linked run)</span></label>
@@ -161,12 +149,12 @@ function ArticleAnalysis({ api, data, refresh, href, initialArticle, initialCuto
             </div>
           </details>
         </form>
-        <ErrorMessage message={action.error} />
+        <ErrorMessage message={action.error} /></>}
       </section>
 
       <p className="sr-only" role="status">{action.busy ? "Analysing…" : result ? `Analysis saved: ${result.assessment ? human(result.assessment.direction) : human(result.status)}` : ""}</p>
-      {shown ? <VerdictCard run={shown} data={data} article={article} trio={trio} fresh={Boolean(result)} href={href} onCutoff={value => { setCutoff(value); setResult(null); }} />
-        : <section className="card flow"><p className="muted">No saved run for this story yet. Choose a decision time and a method, then press Analyse.</p></section>}
+      {shown ? <VerdictCard run={shown} data={data} article={article} trio={trio} fresh={Boolean(result)} href={href} onCutoff={readOnly ? undefined : value => { setCutoff(value); setResult(null); }} />
+        : <section className="card flow"><p className="muted">No saved run for this story yet. {readOnly ? <RefreshSchedule /> : "Choose a decision time and a method, then press Analyse."}</p></section>}
     </div>
   </div>;
 }

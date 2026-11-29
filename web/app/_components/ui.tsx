@@ -26,13 +26,12 @@ export function Time({ value }: { value: string | null | undefined }) {
 export function friendlyError(message: string): string {
   const text = message || "";
   if (/Python API is unavailable|Failed to fetch|NetworkError|ECONNREFUSED/i.test(text)) {
-    return "Can't reach the research engine. The local Python service on port 8000 isn't responding. Start the dev stack with npm.cmd run dev, then retry.";
+    return "The research engine is temporarily unavailable. Try again in a moment.";
   }
   if (/decision_time|as_of/i.test(text) && /timezone|time zone/i.test(text)) return "Add a timezone. We need to know whether 12:00 means India time or UTC. India (IST) is selected by default.";
   if (/decision_time|as_of/i.test(text)) return "That date and time isn't readable. Use the date and time pickers, or a timestamp like 2026-01-12 17:30 IST.";
   if (/Research dates must satisfy/i.test(text)) return "Choose study dates between 1 Jan 2000 and 31 Dec 2020, with the start on or before the end.";
   if (/walk_forward_split/i.test(text)) return "The walk-forward split must fall after the study start and no later than the study end.";
-  if (/replay/i.test(text) && /(unknown|no recorded|not recorded|fixture)/i.test(text)) return "Replay only covers the bundled demo articles. Switch to the Synthetic demo, or set up live models in Connections.";
   if (/Select a company from the active universe/i.test(text)) return "That company isn't in the selected workspace. Pick one from the list.";
   return text.replace(/^Value error,\s*/i, "").replace(/(^|;\s*)[\w.]+:\s*Value error,\s*/g, "$1");
 }

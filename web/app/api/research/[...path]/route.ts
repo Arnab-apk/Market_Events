@@ -1,37 +1,43 @@
 // API proxy: forwards /api/research/<endpoint> to the Python FastAPI service (MARKET_EVENTS_API_URL,
-// default http://127.0.0.1:8000/api/<endpoint>). Allow-lists read and write endpoints; refuses cross-origin writes.
+// default http://127.0.0.1:8000/api/<endpoint>). The public deployment exposes only reads and screening.
 import { NextRequest } from "next/server";
 import { acceptsLocalOrigin } from "../../../_lib/request-origin";
+import { LIVE_SCOPE } from "../../../_components/routes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const reads = new Set(["health", "workspace", "comparisons", "global-news"]);
+const reads = new Set(["health", "status", "workspace", "comparisons", "global-news"]);
 const writes = new Set([
-  "investment-demo", "import", "analyse", "outcomes", "analyse-news", "price-outlook",
+  "import", "analyse", "outcomes", "analyse-news",
 ]);
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   const [action, identifier] = path;
   const isRead = request.method === "GET";
+  const computes = (path.length === 1 && action === "price-outlook") ||
+    (path.length === 2 && action === "investment" && identifier === "screen");
+  const publicSite = Boolean(process.env.VERCEL);
+  if (publicSite && !isRead && !computes) {
+    return Response.json({ detail: "The public Research Desk is read-only." }, { status: 403 });
+  }
   const allowed = path.length === 1
-    ? (isRead ? reads : writes).has(action)
+    ? (isRead ? reads.has(action) : computes || writes.has(action))
     : path.length === 2 && Boolean(identifier) && (
       (isRead && action === "case") ||
       (!isRead && action === "explain") ||
-      (!isRead && action === "investment" && identifier === "screen") ||
+      (!isRead && computes) ||
       (!isRead && action === "sync" && identifier === "live")
     );
   if (!allowed) return Response.json({ detail: "Unknown research endpoint" }, { status: 404 });
-  if (!isRead && !acceptsLocalOrigin(request.headers.get("origin"), request.headers.get("host"), request.nextUrl.protocol, request.nextUrl.port, Boolean(process.env.VERCEL))) {
+  if (!isRead && !acceptsLocalOrigin(request.headers.get("origin"), request.headers.get("host"), request.nextUrl.protocol, request.nextUrl.port, publicSite)) {
     return Response.json({ detail: "Cross-origin mutation refused" }, { status: 403 });
   }
   const target = new URL(`/api/${path.map(encodeURIComponent).join("/")}`,
     process.env.MARKET_EVENTS_API_URL || "http://127.0.0.1:8000");
-  for (const key of ["workspace", "universe"]) {
-    const value = request.nextUrl.searchParams.get(key);
-    if (value) target.searchParams.set(key, value);
+  if (action !== "global-news" && action !== "health" && action !== "status") {
+    target.search = new URLSearchParams(LIVE_SCOPE).toString();
   }
   try {
     const upstream = await fetch(target, {
@@ -52,3 +58,11 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
 
 export const GET = proxy;
 export const POST = proxy;
+
+function rejectMutation() {
+  return Response.json({ detail: "Unsupported research method" }, { status: process.env.VERCEL ? 403 : 405 });
+}
+
+export const PUT = rejectMutation;
+export const PATCH = rejectMutation;
+export const DELETE = rejectMutation;

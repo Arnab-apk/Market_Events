@@ -2,8 +2,10 @@
 
 ## React Bits
 
-The Research Desk adapts [SpotlightCard](https://github.com/DavidHDev/react-bits/blob/c83b5e7e026f003af33ff9ebc3d93afb5c86ad22/src/ts-default/Components/SpotlightCard/SpotlightCard.tsx)
-and [FadeContent](https://github.com/DavidHDev/react-bits/blob/c83b5e7e026f003af33ff9ebc3d93afb5c86ad22/src/ts-default/Animations/FadeContent/FadeContent.tsx).
+The Research Desk vendors the TypeScript/CSS versions of SplitText, DecryptedText, CountUp, PillNav,
+AnimatedList, BorderGlow, ClickSpark, SpotlightCard and LightRays from the
+[React Bits registry](https://reactbits.dev/). The inspector also adapts
+[FadeContent](https://github.com/DavidHDev/react-bits/blob/c83b5e7e026f003af33ff9ebc3d93afb5c86ad22/src/ts-default/Animations/FadeContent/FadeContent.tsx).
 The original [license](https://github.com/DavidHDev/react-bits/blob/c83b5e7e026f003af33ff9ebc3d93afb5c86ad22/LICENSE.md) is reproduced below.
 
 ```text
