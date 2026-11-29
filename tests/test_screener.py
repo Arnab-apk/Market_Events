@@ -71,6 +71,22 @@ def test_default_config_file_is_valid():
     assert json.loads((ROOT / "configs" / "screener_rules.json").read_text())["max_shortlist"] == 5
 
 
+@pytest.mark.parametrize("status", ["explanation_completed", "explanation_failed"])
+def test_explanations_cannot_replace_the_saved_decision_used_to_rank(status):
+    original = run(A, run_id="analysis")
+    explanation = original.model_copy(
+        update={
+            "run_id": "explanation",
+            "parent_run_id": original.run_id,
+            "created_at": original.created_at + timedelta(minutes=5),
+            "status": status,
+        }
+    )
+    result = screen([original, explanation], {}, rules(rule("coverage", ">=", 0.6)), AS_OF)
+    assert result.shortlist == [A]
+    assert [row.run_id for row in result.rows] == [original.run_id]
+
+
 @pytest.mark.parametrize(
     "op,limit,passing,failing",
     [

@@ -1,4 +1,4 @@
-"""Paper-portfolio screener. Turns saved evidence assessments plus cutoff-safe technicals into a
+"""Stock evidence screener. Turns saved evidence assessments plus cutoff-safe technicals into a
 ranked shortlist using the reviewed rules in configs/screener_rules.json. Only runs decided at or
 before the cutoff are used; a missing or stale value fails its rule. Research only, not advice.
 """
@@ -11,7 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .schemas import AnalysisRun, ScreenResult, ScreenRow, TechnicalSnapshot, utc
-from .technicals import REQUIRED_HISTORY
+from .technicals import REQUIRED_HISTORY, compute_technicals
 
 ASSESSMENT_NUMERIC = {"evidence_score", "coverage"}
 TEXT_FIELDS = {"direction"}
@@ -125,6 +125,33 @@ def _check(item: dict, value) -> dict:
     return {"rule": label, "value": value, "limit": limit, "passed": passed, "margin": margin}
 
 
+def eligible_assessments(assessment_rows: list[AnalysisRun], as_of: datetime) -> list[AnalysisRun]:
+    """Read decision-time eligible saved assessments, excluding explanation-only children."""
+    cutoff = utc(as_of)
+    return [
+        run
+        for run in assessment_rows
+        if not run.status.startswith("explanation_")
+        and run.assessment is not None
+        and run.extraction is not None
+        and run.extraction.company_id
+        and run.decision_time <= cutoff
+    ]
+
+
+def market_snapshots(storage, runs: list[AnalysisRun], as_of: datetime):
+    """Prepare technicals for companies with eligible assessments, once per company."""
+    companies = {run.extraction.company_id for run in runs if run.extraction and run.extraction.company_id}
+    by_company = {company: [] for company in sorted(companies)}
+    if by_company:
+        for row in storage.list_observations():
+            if row.instrument_id in by_company and row.market_family == "equity":
+                by_company[row.instrument_id].append(row)
+    return {
+        company: compute_technicals(rows, as_of, company) for company, rows in by_company.items()
+    }
+
+
 def screen(
     assessment_rows: list[AnalysisRun],
     technicals: Mapping[str, TechnicalSnapshot | Mapping[str, float | None]],
@@ -134,14 +161,7 @@ def screen(
     """Screen the latest cutoff-safe run per company and rank the passing ones."""
     rules = validate_screener_rules(rules)
     cutoff = utc(as_of)
-    eligible = [
-        run
-        for run in assessment_rows
-        if run.assessment is not None
-        and run.extraction is not None
-        and run.extraction.company_id
-        and run.decision_time <= cutoff
-    ]
+    eligible = eligible_assessments(assessment_rows, cutoff)
     eligible.sort(key=lambda run: (run.decision_time, run.created_at, run.run_id))
     if rules["use_latest_run_per_company"]:
         eligible = list({run.extraction.company_id: run for run in eligible}.values())

@@ -50,6 +50,8 @@ from zoneinfo import ZoneInfo
 
 from .schemas import MarketObservation, TechnicalSnapshot, utc
 
+IST = ZoneInfo("Asia/Kolkata")
+
 REQUIRED_HISTORY = {
     "rsi14": 15,
     "sma20": 20,
@@ -126,10 +128,10 @@ def _interpret(key: str, value: float, close: float) -> str:
     return f"Latest eligible close is {position} {key}; historical price context only."
 
 
-def compute_technicals(
+def eligible_equity_series(
     observations: list[MarketObservation], decision_time: datetime, company_id: str
-) -> TechnicalSnapshot:
-    """Calculate the latest seeded indicators from one unambiguous eligible series."""
+) -> tuple[list[MarketObservation], str | None]:
+    """Select unambiguous equity sessions available at the requested decision time."""
     cutoff = utc(decision_time)
     if not company_id or not company_id.strip():
         raise ValueError("company_id must be a nonempty canonical identifier")
@@ -143,14 +145,22 @@ def compute_technicals(
     ]
     unique = {row.model_dump_json(): row for row in eligible}
     rows = sorted(unique.values(), key=lambda row: (row.timestamp, row.model_dump_json()))
-    values = dict.fromkeys(REQUIRED_HISTORY)
-    exchange = ZoneInfo("Asia/Kolkata")
-    session_dates = {row.timestamp.astimezone(exchange).date() for row in rows}
+    session_dates = {row.timestamp.astimezone(IST).date() for row in rows}
     problem = None
     if len(session_dates) != len(rows):
         problem = "Conflicting eligible daily sessions; ambiguous series withheld."
     elif len({(row.currency, row.unit, row.contract_id) for row in rows}) > 1:
         problem = "Inconsistent currency/unit/contract in eligible history; series withheld."
+    return rows, problem
+
+
+def compute_technicals(
+    observations: list[MarketObservation], decision_time: datetime, company_id: str
+) -> TechnicalSnapshot:
+    """Calculate the latest seeded indicators from one unambiguous eligible series."""
+    cutoff = utc(decision_time)
+    rows, problem = eligible_equity_series(observations, cutoff, company_id)
+    values = dict.fromkeys(REQUIRED_HISTORY)
     if rows and problem is None:
         closes = [row.close for row in rows]
         for period in (20, 50):
@@ -214,7 +224,7 @@ def compute_technicals(
         missing=sorted(key for key, value in values.items() if value is None),
         stale=stale,
         observation_ids=sorted({row.observation_id for row in rows}),
-        history_bars=len(session_dates),
+        history_bars=len({row.timestamp.astimezone(IST).date() for row in rows}),
         required_history=dict(REQUIRED_HISTORY),
         interpretation=interpretation,
         definition_version="technicals-v1",

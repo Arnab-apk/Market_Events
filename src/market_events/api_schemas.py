@@ -184,6 +184,12 @@ class PaperScreenRequest(WebRequest):
     as_of: AwareTime
 
 
+class InvestmentScreenRequest(PaperScreenRequest):
+    """Optionally rerank research candidates using official global policy news."""
+
+    include_global_news: bool = False
+
+
 class PaperSizeRequest(PaperScreenRequest):
     """Body for POST /api/paper/size: cutoff and an optional INR budget override."""
 

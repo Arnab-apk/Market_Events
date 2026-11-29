@@ -145,6 +145,16 @@ class ModelClient:
         raise ModelError("Model request failed")
 
     def _replay(self, article, task):
+        if article.article_id.startswith("syn-invest-"):
+            from .investment_demo import article_for
+
+            replay = article_for(article.article_id)
+            if replay is None or task not in replay[1]:
+                raise ModelError("No recorded replay for this article/task; configure live models")
+            original, outputs = replay
+            if original.content_hash != article.content_hash or original.source_version != article.source_version:
+                raise ModelError("Replay source does not match the recorded fixture")
+            return outputs[task]
         filename: Path = self.settings.root / "tests/fixtures/recorded_model_outputs.json"
         outputs = json.loads(filename.read_text(encoding="utf-8"))
         item = outputs.get(article.article_id)

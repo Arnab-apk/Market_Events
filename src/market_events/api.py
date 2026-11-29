@@ -28,6 +28,7 @@ from .api_schemas import (
     BatchRequest,
     HistoryRequest,
     ImportRequest,
+    InvestmentScreenRequest,
     MonteCarloRequest,
     PaperRebalanceRequest,
     PaperScreenRequest,
@@ -124,6 +125,12 @@ def create_app(root=None, settings=None):
     @api.get("/api/health")
     def health():
         return {"status": "ok", "history_end": "2020-12-31"}
+
+    @api.get("/api/global-news")
+    def global_news():
+        from .global_news import global_market_news
+
+        return global_market_news()
 
     # ---------------------------------------------------------------------------
     # Shared helpers: workspace selection, scoping and chart rows
@@ -381,6 +388,13 @@ def create_app(root=None, settings=None):
             "run_ids": [r.run_id for r in runs],
         }
 
+    @api.post("/api/investment-demo")
+    def investment_demo():
+        from .investment_demo import load_investment_demo
+
+        config = configuration("demo", "demo")
+        return {"run_ids": load_investment_demo(config)}
+
     @api.post("/api/import")
     def import_data(
         payload: ImportRequest, workspace: Workspace = "local", universe: Universe = "live"
@@ -576,15 +590,53 @@ def create_app(root=None, settings=None):
     # Paper portfolio (read-only research proposals; nothing is saved or ordered)
     # ---------------------------------------------------------------------------
 
-    @api.post("/api/paper/screen")
-    def paper_screen(
+    @api.post("/api/price-outlook")
+    def price_forecasts(
         payload: PaperScreenRequest, workspace: Workspace = "local", universe: Universe = "live"
     ):
-        from .paper_portfolio import build_screen, scoped
+        from .price_outlook import HORIZON, price_outlook
+
+        with dependencies(workspace, universe) as deps:
+            companies = read_companies(deps.settings)
+            by_company = {c["instrument_id"]: [] for c in companies}
+            for row in deps.storage.list_observations():
+                if row.instrument_id in by_company:
+                    by_company[row.instrument_id].append(row)
+            forecasts = []
+            for company in companies:
+                identifier = company["instrument_id"]
+                forecast = price_outlook(by_company[identifier], payload.as_of, identifier)
+                forecasts.append({**forecast, "name": company["name"]})
+            return {
+                "as_of": payload.as_of,
+                "horizon": HORIZON,
+                "model": "median-return-v1",
+                "rows": forecasts,
+            }
+
+    @api.post("/api/investment/screen")
+    def investment_screen(
+        payload: InvestmentScreenRequest, workspace: Workspace = "local", universe: Universe = "live"
+    ):
+        from .workflows.investment import run_investment_screen
+        from .research_ledger import scoped
 
         with dependencies(workspace, universe) as deps:
             ledger = scoped(deps.storage, deps.settings.universe)
-            return build_screen(ledger, api.state.root, payload.as_of).model_dump(mode="json")
+            return run_investment_screen(
+                ledger,
+                api.state.root,
+                payload.as_of,
+                include_global_news=payload.include_global_news and workspace == "local" and universe == "live",
+            )
+
+    @api.post("/api/paper/screen", include_in_schema=False)
+    def legacy_paper_screen(
+        payload: InvestmentScreenRequest, workspace: Workspace = "local", universe: Universe = "live"
+    ):
+        result = investment_screen(payload, workspace, universe)
+        result.pop("workflow")
+        return result
 
     @api.post("/api/paper/size")
     def paper_size(

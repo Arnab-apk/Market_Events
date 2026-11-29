@@ -1,0 +1,675 @@
+{
+  "checked_at": "2026-11-29T12:41:47.599312+00:00",
+  "sources": [
+    "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "https://www.ecb.europa.eu/press/govcdec/mopo/2021/html/index_include.en.html",
+    "https://www.ecb.europa.eu/press/govcdec/mopo/2022/html/index_include.en.html",
+    "https://www.ecb.europa.eu/press/govcdec/mopo/2023/html/index_include.en.html",
+    "https://www.ecb.europa.eu/press/govcdec/mopo/2024/html/index_include.en.html",
+    "https://www.ecb.europa.eu/press/govcdec/mopo/2025/html/index_include.en.html",
+    "https://www.ecb.europa.eu/press/govcdec/mopo/2026/html/index_include.en.html"
+  ],
+  "unresolved": [
+    "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250822a.htm"
+  ],
+  "events": [
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-01-21T12:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp210121~eb9154682e.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-01-27T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210127a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-03-11T12:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp210311~35ba71f535.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-03-17T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210317a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-04-22T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp210422~f075ebe1f0.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-04-28T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210428a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-06-10T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp210610~b4d5381df0.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-06-16T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210616a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-07-22T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp210722~48dc3b436b.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-07-28T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210728a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-09-09T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp210909~2c94b35639.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-09-22T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20210922a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-10-28T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp211028~85474438a4.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-11-03T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20211103a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2021-12-15T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20211215a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2021-12-16T12:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2021/html/ecb.mp211216~1b6d3a1fd8.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2022-01-26T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220126a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2022-02-03T12:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp220203~90fbe94662.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2022-03-10T12:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp220310~2d19f8ba60.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-03-16T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2022-04-14T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp220414~d1b76520c6.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-05-04T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220504a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2022-06-09T11:50:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp220609~122666c272.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-06-15T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220615a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2022-07-21T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp220721~53e5bdd317.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-07-27T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220727a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2022-09-08T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp220908~c1b6839378.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-09-21T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220921a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2022-10-27T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp221027~df1d778b84.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-11-02T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221102a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2022-12-14T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20221214a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2022-12-15T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2022/html/ecb.mp221215~f3461d7b6e.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2023-02-01T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230201a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2023-02-02T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp230202~08a972ac76.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2023-03-16T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp230316~aad5249f30.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2023-03-22T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230322a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2023-05-03T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230503a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2023-05-04T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp230504~cdfd11a697.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2023-06-14T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230614a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2023-06-15T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp230615~d34cddb4c6.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2023-07-26T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230726a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2023-07-27T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp230727~da80cfcf24.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2023-09-14T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp230914~aab39f8c21.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2023-09-20T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230920a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2023-10-26T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp231026~6028cea576.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2023-11-01T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20231101a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2023-12-13T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20231213a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2023-12-14T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2023/html/ecb.mp231214~9846e62f62.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2024-01-25T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240125~f738889bde.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2024-01-31T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240131a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2024-03-07T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240307~a5fa52b82b.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2024-03-20T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240320a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2024-04-11T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240411~1345644915.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2024-05-01T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240501a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2024-06-06T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240606~2148ecdb3c.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2024-06-12T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240612a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2024-07-18T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240718~b9e0ddd9d5.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2024-07-31T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240731a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2024-09-12T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240912~67cb23badb.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "cut",
+      "available_at": "2024-09-18T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2024-10-17T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp241017~aa366eaf20.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "cut",
+      "available_at": "2024-11-07T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241107a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2024-12-12T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp241212~2acab6e51e.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "cut",
+      "available_at": "2024-12-18T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20241218a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2025-01-29T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250129a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2025-01-30T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250130~530b29e622.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2025-03-06T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250306~d4340800b3.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2025-03-19T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250319a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2025-04-17T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250417~42727d0735.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2025-05-07T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250507a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "cut",
+      "available_at": "2025-06-05T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250605~3b5f67d007.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2025-06-18T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250618a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2025-07-24T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250724~50bc70e13f.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2025-07-30T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250730a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2025-09-11T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp250911~6afb7a9490.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "cut",
+      "available_at": "2025-09-17T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20250917a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "cut",
+      "available_at": "2025-10-29T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251029a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2025-10-30T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp251030~cf0540b5c0.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "cut",
+      "available_at": "2025-12-10T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20251210a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2025-12-18T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2025/html/ecb.mp251218~58b0e415a6.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2026-01-28T19:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260128a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2026-02-05T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260205~001d26959b.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2026-03-18T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260318a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2026-03-19T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260319~3057739775.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2026-04-29T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260429a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2026-04-30T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260430~81b7179e6f.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2026-06-11T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260611~4d41bd5e83.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2026-06-17T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2026-07-23T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260723~29f24d99bc.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2026-07-29T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hike",
+      "available_at": "2026-09-10T12:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260910~314e508016.en.html",
+      "source": "European Central Bank"
+    },
+    {
+      "issuer": "fed",
+      "action": "hike",
+      "available_at": "2026-09-16T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260916a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "fed",
+      "action": "hold",
+      "available_at": "2026-10-28T18:05:00+00:00",
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm",
+      "source": "Federal Reserve"
+    },
+    {
+      "issuer": "ecb",
+      "action": "hold",
+      "available_at": "2026-10-29T13:20:00+00:00",
+      "url": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261029~9a493adf17.en.html",
+      "source": "European Central Bank"
+    }
+  ]
+}

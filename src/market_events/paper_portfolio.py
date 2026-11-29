@@ -15,7 +15,6 @@ from .rebalance import rebalance
 from .risk_limits import check
 from .schemas import (
     PAPER_LABEL,
-    AnalysisRun,
     MarketObservation,
     PaperPlan,
     PaperPosition,
@@ -23,45 +22,12 @@ from .schemas import (
     ScreenResult,
     utc,
 )
-from .screener import load_screener_rules, screen
+from .research_ledger import ScopedLedger as ScopedLedger
+from .research_ledger import scoped as scoped
+from .screener import eligible_assessments, load_screener_rules, market_snapshots, screen
 from .sizing import latest_quotes, load_portfolio_rules, size
-from .technicals import compute_technicals
 
 IST = ZoneInfo("Asia/Kolkata")
-
-
-# ---------------------------------------------------------------------------
-# Universe scoping (synthetic and live records never mix in one plan)
-# ---------------------------------------------------------------------------
-
-
-class ScopedLedger:
-    """Read-only slice of a ledger holding one universe's runs and observations."""
-
-    def __init__(self, storage, universe: str):
-        if universe not in {"demo", "live"}:
-            raise ValueError("Universe must be demo or live")
-        self.storage = storage
-        self.live = universe == "live"
-
-    def list_runs(self) -> list[AnalysisRun]:
-        """Runs whose article belongs to this universe."""
-        return [
-            r for r in self.storage.list_runs() if r.article_id.startswith("LIVE:") == self.live
-        ]
-
-    def list_observations(self) -> list[MarketObservation]:
-        """Observations whose instrument belongs to this universe."""
-        return [
-            o
-            for o in self.storage.list_observations()
-            if o.instrument_id.startswith("LIVE:") == self.live
-        ]
-
-
-def scoped(storage, universe: str) -> ScopedLedger:
-    """Wrap a Storage (or read-only view) so only one universe is visible."""
-    return ScopedLedger(storage, universe)
 
 
 # ---------------------------------------------------------------------------
@@ -74,19 +40,8 @@ def _versions(screener_rules: dict, portfolio_rules: dict) -> str:
 
 
 def _screen(storage, screener_rules: dict, as_of: datetime) -> ScreenResult:
-    runs = storage.list_runs()
-    observations = storage.list_observations()
-    companies = sorted(
-        {
-            r.extraction.company_id
-            for r in runs
-            if r.extraction
-            and r.extraction.company_id
-            and r.assessment
-            and r.decision_time <= as_of
-        }
-    )
-    technicals = {c: compute_technicals(observations, as_of, c) for c in companies}
+    runs = eligible_assessments(storage.list_runs(), as_of)
+    technicals = market_snapshots(storage, runs, as_of)
     return screen(runs, technicals, screener_rules, as_of)
 
 
