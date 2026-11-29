@@ -5,14 +5,14 @@ import "./tokens.css";
 import "./base.css";
 import "./layout.css";
 import "./components.css";
-import "./overview.css";
+import "./research-controls.css";
 import "./presentation.css";
 import "./research-desk.css";
 import { THEME_INIT_SCRIPT } from "./theme-config";
 
 export const metadata: Metadata = {
-  title: "Market Events · Research workspace",
-  description: "Auditable event research, historical charts and strategy experiments for Indian markets.",
+  title: "Market Events · Investment desk",
+  description: "Compare Indian equities, explore five-session price estimates, and inspect the evidence behind each result.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

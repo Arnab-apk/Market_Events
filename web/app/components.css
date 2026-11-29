@@ -1,8 +1,5 @@
-/* Components: forms, alerts, term tooltips, the cutoff field, charts, and the screen pieces from
-   workspace-panels.tsx (Analyse, verdict card, Results, Lab › Indicators, Settings › Import / Connections)
-   and strategy-lab.tsx (Backtest, Monte Carlo). Shared primitives (.card, .button, .pill, .stat-tile,
-   .chip, details.fold, .table-scroll) live in base.css.
-   Import order (layout.tsx): tokens → base → layout → components → overview → presentation. */
+/* Shared workspace forms, alerts, verdicts and result tables.
+   Card, button, pill and table-scroll primitives live in base.css. */
 
 /* ---- text helpers ---- */
 .small { font-size: 13px; }

@@ -1,51 +1,4 @@
-/* Overview: Home (premium-overview.tsx) and the "New here?" strip (demo-tour.tsx); the simple-ui.tsx
-   pieces that need more than base.css (company card, story row, score breakdown, avatar); and the
-   ui.tsx / Settings widgets: <Term> tooltip, <CutoffField>, glossary list, appearance picker, About.
-   Import order (layout.tsx): tokens → base → layout → components → overview → presentation. */
-
-/* ---- Home ---- */
-.home { display: flex; flex-direction: column; gap: 28px; }
-.home-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
-.home-head p { margin-top: 6px; }
-.home-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.home-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-6); }
-.home-companies { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
-.home-stories { flex: 1 1 300px; min-width: 0; }
-.home-stories .card-head { margin-bottom: var(--space-1); }
-.company-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3); }
-
-/* ---- tour strip ---- */
-.tour-strip {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6);
-  padding: var(--space-4) var(--space-5); border: 1px solid var(--mode-border); border-radius: var(--radius-card);
-}
-.tour-steps { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); flex: 1 1 auto; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--mode-neutral); }
-.tour-steps li { display: flex; align-items: center; gap: var(--space-2); }
-.tour-badge {
-  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
-  border: 1px solid var(--mode-muted); border-radius: 50%; font-size: 12px; font-weight: 700;
-}
-.tour-steps li[data-done] .tour-badge { border-color: var(--mode-primary); background: var(--mode-primary); color: var(--mode-primary-ink); }
-.tour-continue { font-size: 14px; font-weight: 600; }
-.tour-later { order: 1; flex-basis: 100%; font-size: 14px; color: var(--mode-muted); }
-.tour-tick { color: var(--mode-success); font-weight: 600; }
-.tour-controls { display: flex; gap: var(--space-3); margin-left: auto; }
-.tour-controls .text-button { color: var(--mode-muted); font-weight: 500; }
-
-/* ---- company card ---- */
-.company-card {
-  display: flex; flex-direction: column; gap: 14px; padding: 18px;
-  border: 1px solid var(--mode-border); border-radius: var(--radius-card); background: var(--mode-panel);
-  color: var(--mode-text); text-decoration: none;
-}
-.company-card:hover { border-color: var(--mode-input-border); background: var(--mode-raised); color: var(--mode-text); }
-.company-card.selected { border: 2px solid var(--mode-primary); padding: 17px; }
-.company-card-head { display: flex; align-items: center; gap: var(--space-3); }
-.company-card-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
-.company-card-name strong { font-size: 16px; font-weight: 600; }
-.company-card-name small, .company-card-score small { color: var(--mode-muted); }
-.company-card-score { display: flex; align-items: baseline; gap: var(--space-2); }
-.company-card-line { font-size: 14px; color: var(--mode-neutral); }
+/* Shared evidence controls and settings widgets. */
 .avatar {
   display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 40px; height: 40px;
   border-radius: var(--radius-control); background: var(--mode-accent-bg); color: var(--mode-accent-text); font-size: 14px; font-weight: 700;
@@ -114,9 +67,3 @@ input[aria-invalid="true"] { border-color: var(--mode-danger); }
 .choice:has(input:checked) { border-color: var(--mode-primary); background: var(--mode-accent-bg); }
 .choice span { display: flex; flex-direction: column; }
 .choice small { color: var(--mode-muted); }
-.api-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); }
-.api-status > span:first-child { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
-.api-status .button { margin-left: auto; }
-.about { display: flex; flex-direction: column; gap: var(--space-3); max-width: 75ch; }
-.about ul { margin: 0; padding-left: 20px; }
-.about h3 { margin-top: var(--space-2); }

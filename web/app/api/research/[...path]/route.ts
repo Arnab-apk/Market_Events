@@ -6,11 +6,9 @@ import { acceptsLocalOrigin } from "../../../_lib/request-origin";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const reads = new Set(["health", "workspace", "comparisons", "portfolio"]);
+const reads = new Set(["health", "workspace", "comparisons", "global-news"]);
 const writes = new Set([
-  "demo", "import", "analyse", "technicals", "history", "backtest", "monte-carlo",
-  "outcomes", "analyse-news", "portfolio-review", "portfolio", "paper-quotes",
-  "stock-search", "paper-preview", "portfolio-chart",
+  "investment-demo", "import", "analyse", "outcomes", "analyse-news", "price-outlook",
 ]);
 
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -22,7 +20,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     : path.length === 2 && Boolean(identifier) && (
       (isRead && action === "case") ||
       (!isRead && action === "explain") ||
-      (!isRead && action === "sync" && ["live", "historical"].includes(identifier))
+      (!isRead && action === "investment" && identifier === "screen") ||
+      (!isRead && action === "sync" && identifier === "live")
     );
   if (!allowed) return Response.json({ detail: "Unknown research endpoint" }, { status: 404 });
   if (!isRead && !acceptsLocalOrigin(request.headers.get("origin"), request.headers.get("host"), request.nextUrl.protocol, request.nextUrl.port, Boolean(process.env.VERCEL))) {

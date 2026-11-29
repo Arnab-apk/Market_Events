@@ -1,8 +1,7 @@
 "use client";
 
-// Shared building blocks for the simple UI (brief §3–5): verdict pill and word, signed score, stat tile,
-// company card, story row, sub-tabs, score breakdown, card and toast. Pure display: every number is passed
-// in from API data by the caller. Styles live in base.css (primitives) and overview.css (cards/rows).
+// Shared evidence and workspace controls. Primitives live in base.css and
+// research-specific styles live in research-controls.css.
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
@@ -69,7 +68,7 @@ export function ScoreValue({ value, size = "large", ...source }: VerdictSource &
   return <span className={`score-value ${size} tone-${tone}`}>{text}</span>;
 }
 
-// ---------- tiles and cards ----------
+// ---------- tiles and avatars ----------
 const TONE_ALIAS: Record<string, Tone> = { success: "positive", danger: "negative", warning: "mixed" };
 /** Small label over a big number. `tone` colours the number (positive|negative|mixed|neutral, or
  * success|danger|warning); `term` links the label to the glossary. */
@@ -84,36 +83,13 @@ export function StatTile({ label, value, detail, tone, term, className = "" }: {
   </div>;
 }
 
-/** A plain bordered card. `title` renders an h2; `actions` sit to its right. */
-export function Card({ title, actions, children, className = "", id, labelledBy }: {
-  title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string; labelledBy?: string;
-}) {
-  const headingId = id ? `${id}-title` : undefined;
-  return <section className={`card ${className}`.trim()} id={id} aria-labelledby={labelledBy ?? (title ? headingId : undefined)}>
-    {(title || actions) && <div className="card-head">{title && <h2 id={headingId}>{title}</h2>}{actions && <div className="card-actions">{actions}</div>}</div>}
-    {children}
-  </section>;
-}
-
 /** Two-letter avatar from a company name ("Asian Paints" → "AP"). */
-export function initials(name: string) {
+function initials(name: string) {
   const words = name.replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean);
   return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "?").slice(0, 2)).toUpperCase();
 }
 export function Avatar({ name, muted = false }: { name: string; muted?: boolean }) {
   return <span className={`avatar${muted ? " muted" : ""}`} aria-hidden="true">{initials(name)}</span>;
-}
-
-/** One company with its latest verdict. The whole card is one link. */
-export function CompanyCard({ href, name, subtitle, verdict, score, line, selected = false, pending = false }: {
-  href: string; name: string; subtitle: ReactNode; verdict: Verdict; score: number | null | undefined; line: ReactNode; selected?: boolean; pending?: boolean;
-}) {
-  const scored = score != null && verdict !== "none" && verdict !== "irrelevant";
-  return <Link className={`company-card${selected ? " selected" : ""}`} href={href} aria-current={selected ? "true" : undefined}>
-    <span className="company-card-head"><Avatar name={name} muted={!scored} /><span className="company-card-name"><strong>{name}</strong><small>{subtitle}</small></span>{pending ? <span className="pill neutral">Not analysed yet</span> : <VerdictPill verdict={verdict} />}</span>
-    <span className="company-card-score"><ScoreValue value={scored ? score : null} verdict={verdict} /><small>{pending ? "no saved analysis" : scored ? "evidence score" : "not enough evidence"}</small></span>
-    <span className="company-card-line">{line}</span>
-  </Link>;
 }
 
 /** A story in a list: title, then a muted meta line ending in the verdict word. A link when `href` is

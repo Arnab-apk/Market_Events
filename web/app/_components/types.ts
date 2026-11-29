@@ -14,6 +14,7 @@ export type Run = {
   decision_time: string; created_at: string; error: string | null; latency_ms: number;
   parent_run_id?: string | null;
   plain_summary?: string | null; plain_reasons?: string[]; score_formula?: string | null;
+  stage_durations_ms?: Record<string, number>;
   extraction: { company_id: string | null; commodity_id?: string | null; event_type: string; direction: string; source_spans: string[]; validation_status: string } | null;
   assessment: { direction: string; evidence_label?: string; evidence_score: number | null; coverage: number; explanation: string; conflicts: string[]; abstention_reasons: string[]; inputs: AssessmentInputs } | null;
   features: { values: Record<string, number | null>; missing: string[]; stale: string[]; observation_ids: string[] } | null;

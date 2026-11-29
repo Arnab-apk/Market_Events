@@ -1,0 +1,21 @@
+.spotlight { position: relative; isolation: isolate; overflow: hidden; }
+.content { position: relative; z-index: 1; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(420px circle at var(--spotlight-x, 70%) var(--spotlight-y, 50%), #c9f09938, transparent 68%);
+    transition: opacity .28s ease-out;
+  }
+  .spotlight:hover::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fade[data-revealed="true"] { animation: reveal .28s cubic-bezier(.2,.75,.28,1) both; }
+  @keyframes reveal {
+    from { opacity: .48; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
