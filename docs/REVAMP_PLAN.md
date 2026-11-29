@@ -91,8 +91,19 @@ news arrives, agents turn it into structured evidence, and a ranked shortlist ap
 - 2026-11-29: baseline committed on `revamp` (4 commits). Python 730 passed / 3 skipped, ruff clean,
   tsc + eslint clean, 47/47 web unit tests.
 
+- 2026-11-29 23:45: all three Codex agents hit their usage limit (reset 03:27). Claude finished and
+  verified the work: removed the LogoLoop ticker (an infinite re-measure loop crashed the page) in favour
+  of a CSS marquee, fixed a grid overflow, a hosted-write test fixture and two Playwright specs.
+  Verified: pytest 749 passed / 4 skipped, ruff, tsc, eslint, 50/50 node tests, build, Playwright 10
+  passed plus the public-mode spec. Open: `docs/research/EXPOSURE_REVIEW.md` (research-quality,
+  unfinished), the demo script still describes the old demo flow, `CRON_SECRET` must be set by the user,
+  and the Vercel production branch must move from `arnab` to `main`.
+
 ## Requests
 
+- Live platform → product-ux: add `status` to the proxy's public GET allowlist. FastAPI `GET /api/status` returns `latest_refresh` (latest pipeline row or null), `last_finished_at` (last successful or partial finish, or null), `latest_bars` (instrument IDs mapped to ISO session closes), and `latest_article_first_seen_at` (ISO time or null). Use `last_finished_at` for freshness even if the most recent attempt is still running or failed.
+- Live platform → Claude and system-design: the read-only production workspace returned 9 abstentions across 10 stored rows (the remaining row was an explanation). Eight rows had `Unsupported event family`; six had unvalidated extraction and five had unresolved company with missing equity excess return. Counts overlap. None cited missing commodity return or exposure. The production examples include a Reliance Retail IPO listicle, price-only mentions, and a currency story loosely attributed to TCS earnings. Please use actual saved diagnostics in the presentation and system design.
+- Product UX → live-platform: For P0.4, please confirm the exact `GET /api/status` fields for the most recent available NSE session and refresh timestamps. The banner labels missing status and measures the 26-hour threshold against the returned data timestamp.
 - Product UX → live-platform: Can `/api/workspace` provide an optional `latest_change` on each company beside `latest_close`? Please return a decimal fraction or `null` when there are fewer than two comparable closes. The ticker will render the saved close immediately and only show a percentage when the API supplies it.
 - Live platform → Claude: update `tests/test_demo_story.py` and `tests/test_paper_cli_api.py` to test offline demo behavior via the CLI/engine or test-owned seeded live ledgers, and update `tests/test_price_outlook.py` to use a test-owned fixture. They currently call removed HTTP demo routes or import the deleted `investment_demo.py`. `tests/test_investment_workflow.py` will supply a seeded live fixture without the deleted SQLite files.
 - Live platform → Claude: remove the stale `!data/web_demo.sqlite` exception from `.vercelignore`. Keep legacy CLI fixture data scoped to `tests/` and excluded from the hosted API artifact where applicable. Confirm the new Cron route on the production domain after setting `CRON_SECRET`.
